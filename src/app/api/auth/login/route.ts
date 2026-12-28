@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
+import { DEMO_MODE, DEMO_PASSWORD, DEMO_USERNAME, demoSession } from "@/lib/demo/config";
 
 /**
  * Koduvali Furniture login.
@@ -21,6 +22,14 @@ const safeEqual = (a: string, b: string) => {
 };
 
 export async function POST(req: Request) {
+  if (DEMO_MODE) {
+    const { username, password } = await req.json().catch(() => ({}));
+    const ok = String(username ?? "").trim().toLowerCase() === DEMO_USERNAME && password === DEMO_PASSWORD;
+    return ok
+      ? NextResponse.json(demoSession(), { headers: { "Cache-Control": "no-store" } })
+      : NextResponse.json({ message: "Incorrect username or password." }, { status: 401 });
+  }
+
   const {
     ERP_LOGIN_USERNAME,
     ERP_LOGIN_PASSWORD,

@@ -7,6 +7,7 @@ import { useSidebar } from "../context/SidebarContext";
 import { usePaymentModal } from "../context/PaymentModalContext";
 import { PaymentModal } from "./PaymentModal";
 import { AddServiceModal } from "./AddServiceModal";
+import DemoBar from "./DemoBar";
 
 const DashboardLayoutContent = ({
   children,
@@ -34,6 +35,7 @@ const DashboardLayoutContent = ({
         className={`flex-1 overflow-auto transition-all duration-300 ease-out relative ${isCollapsed ? "lg:ml-[76px]" : "lg:ml-[264px]"
           }`}
       >
+        <DemoBar />
         <div className={`w-full ${noPadding ? "" : "px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8"}`}>{children}</div>
 
         {/* Payment Modals - Rendered inside main content area */}

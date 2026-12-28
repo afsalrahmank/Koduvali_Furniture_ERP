@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Eye, EyeOff, Loader2, User, Lock, Receipt, Boxes, LineChart, AlertCircle } from "lucide-react";
 import { isAuthenticated, saveAuthData, isAccessTokenExpired } from "@/lib/auth";
 import { useAuthContext } from "@/context/AuthContext";
+import { DEMO_MODE, DEMO_PASSWORD, DEMO_USERNAME } from "@/lib/demo/config";
 
 const FEATURES = [
   { icon: Receipt, title: "GST billing in seconds", text: "Invoices, quotations, orders and returns." },
@@ -220,6 +221,12 @@ export default function SignInPage() {
               )}
             </button>
           </form>
+
+          {DEMO_MODE && (
+            <p className="mt-5 rounded-xl bg-[#EEF2FF] px-4 py-3 text-center text-[13px] text-[#3730A3]">
+              Demo login: <strong>{DEMO_USERNAME}</strong> / <strong>{DEMO_PASSWORD}</strong>
+            </p>
+          )}
 
           <p className="mt-10 text-center text-[12px] text-[#94A3B8]">Koduvali Furniture ERP</p>
         </div>

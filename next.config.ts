@@ -24,7 +24,20 @@ if (process.env.NODE_ENV === "development") {
   }) as typeof process.emit;
 }
 
+/**
+ * Demo mode is the default: the app runs on sample data in the browser and no
+ * backend is contacted. Set NEXT_PUBLIC_DEMO_MODE=false (plus the values in
+ * .env.example) to use the real backend.
+ */
+const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+
 const nextConfig: NextConfig = {
+  env: demoMode
+    ? // ".invalid" never resolves, so nothing can leak out even by mistake
+      { NEXT_PUBLIC_DEMO_MODE: "true", NEXT_PUBLIC_API_BASE_URL: "https://demo.invalid" }
+    : { NEXT_PUBLIC_DEMO_MODE: "false" },
+
+
   /** ✅ REQUIRED for EC2 low memory */
   output: "standalone",
 

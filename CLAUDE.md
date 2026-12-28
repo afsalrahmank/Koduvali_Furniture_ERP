@@ -15,7 +15,13 @@ npx tsc --noEmit # Type check without building
 
 There are no automated tests. Type-check with `npx tsc --noEmit` before considering changes complete.
 
+## Demo mode
+
+On by default. `next.config.ts` turns it off only when `NEXT_PUBLIC_DEMO_MODE=false`. In demo mode `src/lib/demo/install.ts` (imported by `lib/auth.ts`) patches `window.fetch` and answers every backend call from sample data kept in localStorage; the real backend is never contacted. Login is `demo` / `demo123`. New API endpoints need a matching case in `src/lib/demo/server.ts`, otherwise the demo returns 404 and logs `[demo] No sample data for …`. Bump `DB_VERSION` in `seed.ts` when the stored shape changes.
+
 ## Environment
+
+The variables below are only used when demo mode is off.
 
 ```
 NEXT_PUBLIC_API_BASE_URL=https://api.aibillo.com/

@@ -3,6 +3,8 @@
  * Implements secure JWT token management with automatic refresh
  */
 
+import "./demo/install";
+
 // Type for token update callback (used by AuthContext)
 type TokenUpdateCallback = (token: string | null) => void;
 
