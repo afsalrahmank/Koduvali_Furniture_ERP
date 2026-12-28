@@ -1,0 +1,10 @@
+{
+    "chat.mcp.serverSampling": {
+        "aibillo-frontend/.vscode/mcp.json: figma": {
+            "allowedModels": [
+                "copilot/gpt-5-mini",
+                "copilot/claude-sonnet-4.5"
+            ]
+        }
+    }
+}

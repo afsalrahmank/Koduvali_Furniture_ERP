@@ -1,0 +1,589 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@layer base {
+  :root {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: #ffffff;
+  font-family: "DM Sans", sans-serif;
+}
+
+/* Slide animations for register steps */
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s ease-out both;
+}
+
+.animate-fade-in-slide-right {
+  animation: fade-in-slide-right 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.animate-fade-in-slide-left {
+  animation: fade-in-slide-left 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-down {
+  animation: slide-down 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.3s ease-out both;
+}
+
+/* Custom styles for react-phone-number-input */
+.phone-input-custom {
+  display: flex !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  height: 56px !important;
+  width: 750px !important;
+  overflow: hidden !important;
+  background: white !important;
+  align-items: center !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelect {
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 8px !important;
+  height: 100% !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 140px !important;
+  justify-content: flex-start !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelect:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelect:focus {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelect:focus {
+  outline: none !important;
+}
+
+.phone-input-custom .PhoneInputInput {
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 16px !important;
+  height: 100% !important;
+  flex: 1 !important;
+  font-size: 16px !important;
+  outline: none !important;
+  background: transparent !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelectArrow {
+  border-color: #6b7280 transparent transparent !important;
+  border-width: 4px 4px 0 !important;
+  margin-left: 8px !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelectArrow--open {
+  border-color: transparent transparent #6b7280 !important;
+  border-width: 0 4px 4px !important;
+}
+
+.phone-input-custom .PhoneInputCountryIcon {
+  width: 36px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  border: none !important;
+  margin: 0 20px !important;
+  object-fit: cover !important;
+  display: block !important;
+  overflow: hidden !important;
+}
+
+.phone-input-custom .PhoneInputCountryIcon img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 6px !important;
+  object-fit: cover !important;
+}
+
+/* Override library's default styling */
+.phone-input-custom .PhoneInputCountrySelectArrow {
+  width: 0 !important;
+  height: 0 !important;
+  border-left: 4px solid transparent !important;
+  border-right: 4px solid transparent !important;
+  border-top: 6px solid #000000 !important;
+  border-bottom: none !important;
+  margin-left: 0px !important;
+  background: none !important;
+  transform: rotate(40deg) !important;
+}
+
+.phone-input-custom .PhoneInputCountrySelectArrow--open {
+  width: 0 !important;
+  height: 0 !important;
+  border-left: 4px solid transparent !important;
+  border-right: 4px solid transparent !important;
+  border-bottom: 6px solid #000000 !important;
+  border-top: none !important;
+  background: none !important;
+  transform: rotate(45deg) !important;
+}
+
+/* Force remove any background from country selector */
+.phone-input-custom .PhoneInputCountrySelect,
+.phone-input-custom .PhoneInputCountrySelect * {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.custom-date-input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+}
+
+.custom-date-input::-moz-focus-inner {
+  border: 0;
+}
+
+.custom-date-input {
+  position: relative;
+  z-index: 1;
+  color-scheme: light;
+}
+
+.custom-date-input::-webkit-datetime-edit {
+  padding-left: 0;
+}
+
+.custom-date-input::-webkit-datetime-edit-text,
+.custom-date-input::-webkit-datetime-edit-month-field,
+.custom-date-input::-webkit-datetime-edit-day-field,
+.custom-date-input::-webkit-datetime-edit-year-field {
+  color: #0F172A;
+}
+
+.date-placeholder {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8;
+  font-size: 16px;
+  pointer-events: none;
+  z-index: 0;
+}
+/* Tablet-specific line break for hero heading */
+/* Desktop: Hide break, keep heading wide enough */
+@media (min-width: 1280px) {
+  .heading-container {
+    max-width: 600px;
+  }
+  .tablet-break {
+    display: none;
+  }
+  .heading-title {
+    font-size: 44px;
+  }
+}
+
+/* Tablet: Show break, reduce font size/container width */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .heading-container {
+    max-width: 330px; /* Reduce so second line never wraps */
+  }
+  .tablet-break {
+    display: inline;
+  }
+  .heading-title {
+    font-size: 32px; /* Lower font-size ensures fit */
+  }
+}
+
+/* Mobile: Hide break, allow natural flow */
+@media (max-width: 767px) {
+  .heading-container {
+    max-width: 100%;
+  }
+  .tablet-break {
+    display: none;
+  }
+  .heading-title {
+    font-size: 32px;
+  }
+}
+/* Override default PhoneInput styles */
+.mobile-phone-input,
+.desktop-phone-input {
+  position: relative !important;
+}
+
+.mobile-phone-input .PhoneInput,
+.desktop-phone-input .PhoneInput {
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+/* Force visibility of borders */
+.mobile-phone-input .PhoneInput::before,
+.desktop-phone-input .PhoneInput::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+
+/* Mobile Phone Input Styles */
+.PhoneInput.mobile-phone-input {
+  width: 100% !important;
+  max-width: 384px !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  background: white !important;
+  padding: 0 16px !important;
+  height: 56px !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+}
+
+.mobile-phone-input .PhoneInput:focus-within {
+  border-color: #000000 !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  outline: none !important;
+}
+
+.mobile-phone-input.error .PhoneInput {
+  border-color: #ef4444 !important;
+}
+
+.mobile-phone-input .PhoneInputInput {
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  flex: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  width: auto !important;
+}
+
+/* Placeholder style to match other inputs */
+.mobile-phone-input .PhoneInputInput::placeholder {
+  color: #9ca3af !important; /* gray-400 */
+}
+
+.mobile-phone-input .PhoneInputCountrySelect {
+  margin-right: 12px !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  outline: none !important;
+}
+
+.mobile-phone-input .PhoneInputCountryIcon {
+  width: 24px !important;
+  height: 16px !important;
+  border-radius: 2px !important;
+  margin-right: 8px !important;
+}
+
+.mobile-phone-input .PhoneInputCountrySelectArrow {
+  width: 0 !important;
+  height: 0 !important;
+  border-left: 4px solid transparent !important;
+  border-right: 4px solid transparent !important;
+  border-top: 4px solid #6b7280 !important;
+  margin-left: 4px !important;
+}
+
+/* Desktop Phone Input Styles */
+.PhoneInput.desktop-phone-input {
+  width: 100% !important;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  background: white !important;
+  padding: 0 16px !important;
+  height: 56px !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+}
+
+.desktop-phone-input .PhoneInput:focus-within {
+  border-color: #000000 !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  outline: none !important;
+}
+
+.desktop-phone-input.error .PhoneInput {
+  border-color: #ef4444 !important;
+}
+
+.desktop-phone-input .PhoneInputInput {
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  flex: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  width: auto !important;
+}
+
+/* Placeholder style to match other inputs */
+.desktop-phone-input .PhoneInputInput::placeholder {
+  color: #9ca3af !important; /* gray-400 */
+}
+
+/* Match sm:h-14 (56px) at small screens and above */
+/* Ensure mobile width does not exceed viewport */
+@media (max-width: 383px) {
+  .PhoneInput.mobile-phone-input {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+.desktop-phone-input .PhoneInputCountrySelect {
+  margin-right: 12px !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  outline: none !important;
+}
+
+.desktop-phone-input .PhoneInputCountryIcon {
+  width: 20px !important;
+  height: 14px !important;
+  border-radius: 2px !important;
+  margin-right: 8px !important;
+}
+
+.desktop-phone-input .PhoneInputCountrySelectArrow {
+  width: 0 !important;
+  height: 0 !important;
+  border-left: 3px solid transparent !important;
+  border-right: 3px solid transparent !important;
+  border-top: 3px solid #6b7280 !important;
+  margin-left: 4px !important;
+}
+
+/* Additional overrides to ensure borders are visible */
+.PhoneInput {
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  background: white !important;
+}
+
+.mobile-phone-input .PhoneInput,
+.desktop-phone-input .PhoneInput {
+  border: 1px solid #d1d5db !important;
+  border-radius: 12px !important;
+  background: white !important;
+}
+
+/* Ensure no default styles override our custom styles */
+.mobile-phone-input *,
+.desktop-phone-input * {
+  box-sizing: border-box !important;
+}
+
+/* Mobile select (store category) modern UI */
+.mobile-select {
+  position: relative;
+}
+
+.mobile-select select {
+  width: 100%;
+  height: 56px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  padding: 0 48px 0 16px; /* space for arrow */
+  background: #fff;
+  color: #111827; /* gray-900 */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.mobile-select::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #6b7280; /* gray-500 */
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.mobile-select select:focus {
+  outline: none;
+  border-color: #000000;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+/* 
+.font-inter {
+  font-family: 'Inter';
+} */
+
+/* Custom Scrollbar for Sidebar - Specific to sidebar only */
+.sidebar-scrollbar {
+  scrollbar-width: thin !important;
+  scrollbar-color: #d1d5db transparent !important;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px !important;
+  background: transparent !important;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent !important;
+  border-radius: 25px !important;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #d1d5db !important;
+  border-radius: 25px !important;
+  opacity: 1 !important;
+  min-height: 31px !important;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af !important;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+/* Force override any Tailwind or other CSS */
+.sidebar-scrollbar {
+  scrollbar-width: thin !important;
+  scrollbar-color: #d1d5db transparent !important;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-effect {
+  background: linear-gradient(90deg, #f0f0f0 25%, #f7f7f7 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@layer utilities {
+  /* Add any additional utilities here */
+}
