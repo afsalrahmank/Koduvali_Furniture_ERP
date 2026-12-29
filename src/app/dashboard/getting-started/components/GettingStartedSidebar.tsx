@@ -47,7 +47,7 @@ const GettingStartedSidebar: React.FC<GettingStartedSidebarProps> = ({
 
             {/* Mobile Menu Button - Reused from Sidebar.tsx */}
             <button
-                className="fixed top-3 left-3 z-50 lg:hidden bg-white rounded-lg p-2.5 shadow-lg hover:bg-gray-50 transition-all duration-200"
+                className="fixed bottom-6 left-4 z-50 lg:hidden bg-white rounded-lg p-2.5 shadow-lg hover:bg-gray-50 transition-all duration-200"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

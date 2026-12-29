@@ -39,9 +39,9 @@ export default function ExpensesListCard({
         <div className="flex flex-col items-start p-6 lg:p-8 gap-[26px] bg-white rounded-2xl w-full h-[814px] shadow-sm overflow-hidden relative">
 
             {/* Top Toolbar */}
-            <div className="flex flex-row justify-between items-center w-full h-[37px] gap-6">
+            <div className="flex flex-col sm:flex-row justify-between sm:items-center w-full sm:h-[37px] gap-3 sm:gap-6">
                 {/* Search Bar */}
-                <div className="relative flex-1 max-w-[480px] h-[37px]">
+                <div className="relative sm:flex-1 max-w-[480px] h-[37px]">
                     <div className="absolute inset-0 bg-[#94A3B8]/10 rounded-[12px]" />
                     <Search className="absolute left-[20px] top-[10px] text-[#94A3B8]" size={16} />
                     <input

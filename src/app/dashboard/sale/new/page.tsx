@@ -1780,7 +1780,7 @@ export default function NewSalePage() {
               </h1>
               <button
                 onClick={() => router.push("/dashboard/sale/invoice")}
-                className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[14px] font-medium text-white bg-[#4F46E5] hover:bg-[#4338CA] transition-colors"
+                className="hidden lg:inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[14px] font-medium text-white bg-[#4F46E5] hover:bg-[#4338CA] transition-colors"
                 aria-label="Go back to sale invoices"
               >
                 <ArrowLeft size={18} />
@@ -1865,7 +1865,7 @@ export default function NewSalePage() {
         {/* Bottom Section - Payment Details, Summary & Footer */}
         <div className="bg-white rounded-2xl border border-[#EEF0F4] p-[28px] mt-6">
           <div className="flex flex-col gap-[78px]">
-            <div className="flex justify-between">
+            <div className="flex flex-col gap-10 xl:flex-row xl:justify-between">
               {/* Left Side - Payment Details */}
               <div className="w-[496px]">
                 <PaymentDetails

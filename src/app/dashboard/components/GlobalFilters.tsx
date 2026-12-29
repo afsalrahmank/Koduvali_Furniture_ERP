@@ -49,12 +49,13 @@ const GlobalFilters: React.FC = () => {
   };
 
   return (
-    <div className="flex items-center gap-2 relative flex-wrap">
+    <div className="relative max-w-full">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
       {filterOptions.map((option) => (
         <button
           key={option.value}
           onClick={() => handleFilterChange(option.value)}
-          className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${filterState.globalFilter === option.value
+          className={`shrink-0 px-3.5 py-2 lg:px-3 lg:py-1 text-[13px] lg:text-xs font-medium rounded-full transition-colors whitespace-nowrap ${filterState.globalFilter === option.value
               ? 'bg-[#EEF2FF] text-[#4F46E5] border border-[#E0E7FF]'
               : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
@@ -62,10 +63,11 @@ const GlobalFilters: React.FC = () => {
           {option.label}
         </button>
       ))}
+      </div>
 
       {/* Custom Date Picker Modal */}
       {showCustomDatePicker && (
-        <div className="absolute top-10 right-0 bg-white border border-gray-200 rounded-lg p-4 z-10 w-[calc(100vw-2rem)] sm:w-auto sm:min-w-[300px]">
+        <div className="absolute top-11 lg:top-10 left-0 sm:left-auto sm:right-0 bg-white border border-gray-200 rounded-lg p-4 z-10 w-[calc(100vw-2rem)] sm:w-auto sm:min-w-[300px]">
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-gray-900">Select Date Range</h3>
             <div className="space-y-2">

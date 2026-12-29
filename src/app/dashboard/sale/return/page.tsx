@@ -668,7 +668,7 @@ export default function SaleReturnPage() {
         </div>
 
         {/* Main Body Container - matches Figma spacing */}
-        <div className="flex flex-col gap-6 pr-[28px]">
+        <div className="flex flex-col gap-6 lg:pr-[28px]">
           {/* Search Form Section - Frame 331: 1078px width, 208px height, padding 28px, gap 24px */}
           <div className="bg-white rounded-2xl border border-[#EEF0F4] p-[28px] flex-none">
             <SearchForm

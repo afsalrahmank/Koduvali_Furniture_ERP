@@ -1,0 +1,114 @@
+/*
+ * Phone and tablet adjustments for the installed app.
+ *
+ * Many screens were drawn for a wide monitor with fixed pixel widths. Rather
+ * than fork every form, this file relaxes those widths inside .app-main (the
+ * dashboard content area). Nothing here applies from 1024px up, or when printing.
+ */
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheet-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-sheet-up { animation: sheet-up 0.25s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.animate-sheet-fade { animation: sheet-fade 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .animate-sheet-fade { animation: none; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media screen and (max-width: 1023px) {
+  html,
+  body { overscroll-behavior-y: none; }
+  button,
+  a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+  /* Height of the bottom tabs; 0 on full-screen forms, where they are hidden */
+  .app-shell { --tabbar: calc(64px + env(safe-area-inset-bottom)); }
+  .app-shell[data-tabs="off"] { --tabbar: env(safe-area-inset-bottom); }
+  .app-main { padding-bottom: var(--tabbar); }
+
+  /* Messages pinned to the bottom sit above the tabs */
+  .app-main .fixed.bottom-6,
+  .app-main .fixed.bottom-8,
+  .app-main .fixed.bottom-10 { bottom: calc(var(--tabbar) + 12px); }
+
+  /* Titles made to stick under the taller desktop header */
+  .app-main .sticky.top-\[80px\] { position: static; }
+
+  /* Fixed-width form columns */
+  .app-main :is(
+    [class*="w-[495px]"], [class*="w-[496px]"], [class*="w-[483px]"],
+    [class*="w-[469px]"], [class*="w-[587px]"]
+  ) { width: 100%; max-width: 560px; }
+  .app-main :is(
+    [style*="width: 520px"], [style*="width: 517px"], [style*="width: 503px"], [style*="width: 473px"]
+  ) { width: 100% !important; max-width: 520px; }
+}
+
+@media screen and (max-width: 767px) {
+  /* Below 16px, iOS zooms the page when a field gets focus */
+  .app-main :is(input, select, textarea) { font-size: 16px; }
+
+  /* Desktop card padding */
+  .app-main .px-12 { padding-inline: 16px; }
+  .app-main .pt-10 { padding-top: 20px; }
+  .app-main .p-\[28px\] { padding: 16px; }
+  .app-main .mt-\[24px\] { margin-top: 0; }
+
+  /* Tables without a card layout scroll sideways inside their own card */
+  .app-main .overflow-x-auto:has(> .grid[class*="grid-cols-["]) > * { min-width: 860px; }
+  .app-main .overflow-x-auto[class*="min-w-["] { min-width: 0; }
+}
+
+@media screen and (max-width: 1023px) {
+  /* Payment In / Out opens as a bottom sheet; its form sets padding and radius inline */
+  .payment-sheet > div {
+    max-height: 90dvh;
+    overflow-y: auto;
+    max-width: none !important;
+    padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px) !important;
+    border-radius: 24px 24px 0 0 !important;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  /* Form rows: two columns become one, and each label sits above its field */
+  .app-main .gap-\[31px\] { flex-wrap: wrap; gap: 20px; }
+  .app-main .flex.justify-between[class*="w-[495px]"] { flex-direction: column; align-items: stretch; gap: 6px; }
+  .app-main :is([class*="w-[350px]"], [class*="w-[374px]"]):not(.fixed) { width: 100%; }
+  .app-main .fixed[class*="w-[374px]"] { max-width: calc(100vw - 64px); }
+  .app-main :is([style*="width: 381px"], [style*="width: 382px"]) { width: 100% !important; }
+
+  /* Title rows and toolbars wrap instead of running off the side */
+  .app-main .justify-between:has(> :is(h1, h2, [style*="gap: 32px"])) { flex-wrap: wrap; gap: 12px; }
+  .app-main .justify-between:has(> :is(h1, h2)) > .flex,
+  .app-main .justify-between:has(> :is(h1, h2)) > .flex > .flex,
+  .app-main .flex[style*="gap: 32px"] { flex-wrap: wrap; row-gap: 8px; }
+  .app-main .flex[style*="gap: 32px"] { width: 100%; gap: 12px !important; }
+
+  /* Side-by-side form footers (payment details and totals) stack */
+  .app-main .flex.justify-between:has(> [class*="w-[496px]"]) { flex-direction: column; gap: 40px; }
+
+  /* "Deposit to" picker drops below its heading */
+  .app-main .gap-3:has(> h3 + .relative) { flex-wrap: wrap; }
+
+  /* Lets fields with a % / Rs switch shrink with their box */
+  .app-main input.flex-1 { min-width: 0; }
+
+  /* Payment In / Out: paired fields stack */
+  .payment-sheet .gap-\[60px\] { flex-direction: column; align-items: stretch; gap: 24px; }
+  .payment-sheet .gap-\[60px\] > .flex-1 { flex: none; }
+  .payment-sheet .ml-\[29px\] { margin-left: 12px; min-width: 0; }
+  .payment-sheet .justify-between.items-center:has(> .flex.gap-4) { flex-wrap: wrap; gap: 12px; }
+
+  /* Form buttons */
+  .app-main .justify-center.gap-6 { flex-wrap: wrap; gap: 12px; }
+}

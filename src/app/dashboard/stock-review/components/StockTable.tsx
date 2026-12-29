@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { ArrowDownUp } from 'lucide-react';
 import { type StockReviewItem } from '../services/stockReviewApi';
+import MobileListCard from "@/components/MobileListCard";
 import Shimmer from './Shimmer';
 
 interface StockTableProps {
@@ -162,7 +163,28 @@ export function StockTable({
   const formatCurrency = (val: number) => `₹ ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2 }).format(val)}`;
 
   return (
-    <div className="flex flex-col gap-6 overflow-x-auto">
+    <>
+    {/* Phones */}
+    <div className="md:hidden">
+      {records.map((record) => (
+        <MobileListCard
+          key={record.productId}
+          onClick={onRowClick ? () => onRowClick(record) : undefined}
+          title={record.itemName}
+          subtitle={[record.productCode, record.supplierName].filter(Boolean).join(" · ")}
+          amount={formatCurrency(record.salePrice)}
+          details={[
+            { label: "In hand", value: record.currentStock, danger: record.currentStock <= record.minQty },
+            { label: "Minimum", value: record.minQty },
+            { label: "Purchase rate", value: formatCurrency(record.purchaseRate ?? record.purchasePrice) },
+            { label: "Stock value", value: formatCurrency(record.stockValue) },
+          ]}
+        />
+      ))}
+    </div>
+
+    {/* Tablets and desktop */}
+    <div className="hidden md:flex flex-col gap-6 overflow-x-auto">
       {/* Header */}
       <div
         className={`grid w-full items-start gap-4 text-[14px] font-medium text-[#94A3B8] tracking-[-0.02em] leading-[16px] ${GRID_TEMPLATE}`}
@@ -270,6 +292,7 @@ export function StockTable({
         ))}
       </div>
     </div>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ArrowDownUp, Eye, Printer, Pencil } from 'lucide-react';
 import type { PurchaseInvoiceRecord } from '../types/purchaseInvoiceTypes';
+import MobileListCard from "@/components/MobileListCard";
 
 interface PurchaseInvoiceTableProps {
   records: PurchaseInvoiceRecord[];
@@ -78,7 +79,43 @@ export function PurchaseInvoiceTable({
   }
 
   return (
-    <div className="flex flex-col gap-6 overflow-x-auto">
+    <>
+    {/* Phones */}
+    <div className="md:hidden">
+      {records.map((record) => (
+        <MobileListCard
+          key={record.id}
+          onClick={() => router.push(`/dashboard/purchase/invoice/${record.id}`)}
+          title={record.vendorName || record.vendorPhone}
+          subtitle={`${record.billNumber} · ${record.date}`}
+          amount={record.total}
+          badge={
+            <span className={`rounded-full border px-2 text-[11px] font-medium leading-5 ${record.paymentStatus === "Paid"
+                    ? "border-[#10B981]/60 bg-[rgba(16,185,129,0.1)] text-[#047857]"
+                    : record.paymentStatus === "Partial"
+                    ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                    : "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"}`}>{record.paymentStatus}</span>
+          }
+          details={[
+            { label: "Balance due", value: record.balanceDue, danger: Number(String(record.balanceDue ?? 0).replace(/[^0-9.-]/g, "")) > 0 },
+            { label: "Status", value: record.status },
+          ]}
+          actions={
+            <>
+              <Link href={`/dashboard/purchase/invoice/${record.id}?edit=true`} aria-label="Edit" className="flex h-11 w-11 items-center justify-center disabled:opacity-50">
+                <Pencil size={18} />
+              </Link>
+              <button type="button" aria-label="Print" disabled={!!printingInvoiceId} className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => (onPrint ? onPrint(record.id) : window.print())}>
+                {printingInvoiceId === record.id ? <Loader2 size={18} className="animate-spin" /> : <Printer size={18} />}
+              </button>
+            </>
+          }
+        />
+      ))}
+    </div>
+
+    {/* Tablets and desktop */}
+    <div className="hidden md:flex flex-col gap-6 overflow-x-auto">
       {/* Header */}
       <div
         className={`grid w-full items-center gap-6 text-[14px] font-medium tracking-[-0.02em] leading-[16px] ${PURCHASE_GRID_TEMPLATE}`}
@@ -230,5 +267,6 @@ export function PurchaseInvoiceTable({
         ))}
       </div>
     </div>
+    </>
   );
 }

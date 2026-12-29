@@ -217,9 +217,9 @@ export default function HomeDashboard() {
   return (
     <div className="flex flex-col gap-5 lg:gap-6 w-full">
       {/* ── KPI row ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.35fr_0.85fr_1fr_1fr] gap-4 lg:gap-5">
+      <div className="grid grid-cols-2 xl:grid-cols-[1.35fr_0.85fr_1fr_1fr] gap-4 lg:gap-5">
         {/* Gross profit */}
-        <div className={`${card} p-5 lg:p-6 flex items-center gap-4 sm:col-span-2 xl:col-span-1`}>
+        <div className={`${card} p-5 lg:p-6 flex items-center gap-4 col-span-2 xl:col-span-1`}>
           <div className="flex-1 min-w-0">
             <p className="text-[15px] font-semibold text-[#334155]">Gross Profit</p>
             <div className="mt-3 flex items-center gap-3">
@@ -234,7 +234,7 @@ export default function HomeDashboard() {
         </div>
 
         {/* Sales count */}
-        <div className={`${card} p-5 lg:p-6 flex flex-col`}>
+        <div className={`${card} p-4 sm:p-5 lg:p-6 flex flex-col col-span-2 sm:col-span-1`}>
           <p className="text-[15px] font-semibold text-[#334155] whitespace-nowrap">Sales Count</p>
           <div className="flex-1 flex items-center mt-3">
             {loading ? <Skeleton className="h-10 w-16" /> : (
@@ -285,11 +285,11 @@ function KpiMoney({ title, loading, value, prev, label, neutral }: {
   title: string; loading: boolean; value: number; prev: number | null | undefined; label: string; neutral?: boolean;
 }) {
   return (
-    <div className={`${card} p-5 lg:p-6 flex flex-col`}>
-      <p className="text-[15px] font-semibold text-[#334155]">{title}</p>
+    <div className={`${card} p-4 sm:p-5 lg:p-6 flex flex-col min-w-0 last:sm:max-xl:col-span-2`}>
+      <p className="text-[13px] sm:text-[15px] font-semibold text-[#334155]">{title}</p>
       <div className="mt-3 flex items-center gap-3 min-w-0">
-        <IconBubble><Database className="w-5 h-5" /></IconBubble>
-        {loading ? <Skeleton className="h-8 w-32" /> : <Money value={value} className="text-[22px] xl:text-[24px] font-bold text-[#0F172A] truncate" />}
+        <div className="hidden sm:block"><IconBubble><Database className="w-5 h-5" /></IconBubble></div>
+        {loading ? <Skeleton className="h-8 w-32" /> : <Money value={value} className="text-[18px] sm:text-[22px] xl:text-[24px] font-bold text-[#0F172A] truncate" />}
       </div>
       <div className="mt-2 min-h-5">
         {!loading && <Trend current={value} previous={prev} label={label} neutral={neutral} />}

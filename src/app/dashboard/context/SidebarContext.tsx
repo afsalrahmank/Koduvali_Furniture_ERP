@@ -6,12 +6,16 @@ interface SidebarContextType {
     isCollapsed: boolean;
     setIsCollapsed: (value: boolean) => void;
     toggleCollapse: () => void;
+    /** Slide-in menu on phones and tablets */
+    isMobileMenuOpen: boolean;
+    setIsMobileMenuOpen: (value: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
 
 export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isCollapsed, setIsCollapsedState] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     // Load initial state from localStorage
     useEffect(() => {
@@ -33,7 +37,7 @@ export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
 
     return (
-        <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed, toggleCollapse }}>
+        <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed, toggleCollapse, isMobileMenuOpen, setIsMobileMenuOpen }}>
             {children}
         </SidebarContext.Provider>
     );

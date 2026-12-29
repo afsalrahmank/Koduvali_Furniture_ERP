@@ -708,7 +708,7 @@ export default function VendorCreditNotePage() {
             </div>
 
             {/* Footer Action Bar (Aligned with FooterActions Pattern) */}
-            <div className="fixed bottom-0 left-[260px] right-0 h-[100px] bg-white border-t border-[#F3F4F6] flex items-center justify-center gap-6 px-10 z-[100] shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.03)]">
+            <div className="fixed bottom-[var(--tabbar,0px)] left-0 lg:left-[260px] right-0 h-20 lg:h-[100px] bg-white border-t border-[#F3F4F6] flex items-center justify-center gap-3 px-4 lg:gap-6 lg:px-10 z-[100] shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.03)]">
                 <button
                     type="button"
                     onClick={() => router.back()}

@@ -174,7 +174,7 @@ export default function SearchForm({
           </h2>
 
           <div className="flex flex-col gap-4">
-            <div className="flex flex-row items-center gap-4">
+            <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-4">
               <label className="text-[#0F172A] font-semibold text-base leading-[21px] whitespace-nowrap">
                 Search By
               </label>
@@ -208,7 +208,7 @@ export default function SearchForm({
               <button
                 type="button"
                 onClick={() => router.push('/dashboard/purchase/vendor-credit-note')}
-                className="ml-auto flex items-center justify-center px-6 py-[11px] gap-2 rounded-xl border border-[#4F46E5] bg-white hover:bg-[rgba(79,70,229,0.02)] transition-all h-[43px]"
+                className="sm:ml-auto flex items-center justify-center px-6 py-[11px] gap-2 rounded-xl border border-[#4F46E5] bg-white hover:bg-[rgba(79,70,229,0.02)] transition-all h-[43px]"
               >
                 <CreditCard className="w-5 h-5 text-[#4F46E5]" />
                 <span className="text-[#4F46E5] font-semibold text-base leading-[21px] whitespace-nowrap">
@@ -217,7 +217,7 @@ export default function SearchForm({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-row items-center gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col items-stretch sm:flex-row sm:items-center gap-4">
               <div className="relative" style={{ width: '503px', height: '48px' }} ref={dropdownRef}>
                 <div className="relative">
                   <input

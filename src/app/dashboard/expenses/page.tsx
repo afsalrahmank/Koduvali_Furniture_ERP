@@ -202,9 +202,9 @@ export default function TotalExpensesPage() {
                     </div>
                 </div>
 
-                <div className="flex flex-row gap-6 items-start">
+                <div className="flex flex-col lg:flex-row gap-6 items-start">
                     {/* Summary Card */}
-                    <div className="w-[335px] flex-shrink-0">
+                    <div className="w-full lg:w-[335px] flex-shrink-0">
                         <ExpensesSummaryCard
                             loading={isLoading}
                             categories={categories}
@@ -221,7 +221,7 @@ export default function TotalExpensesPage() {
                     </div>
 
                     {/* List Card */}
-                    <div className="flex-1 min-w-0 h-[814px]">
+                    <div className="lg:flex-1 min-w-0 w-full h-[814px]">
                         <ExpensesListCard
                             expenses={expenses}
                             loading={isLoading}

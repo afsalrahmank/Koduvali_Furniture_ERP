@@ -505,6 +505,7 @@ export default function DayBookPage() {
 
           <div className="bg-white rounded-2xl border border-[#EEF0F4] p-5">
             <h3 className="text-[17px] font-semibold text-[#0F172A] mb-4">Where the money came from and went</h3>
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
@@ -527,6 +528,7 @@ export default function DayBookPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>
