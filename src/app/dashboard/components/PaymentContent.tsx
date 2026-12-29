@@ -546,7 +546,21 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     }, 500); // 500ms debounce
   };
 
+  const changePartyType = (next: "CUSTOMER" | "VENDOR") => {
+    if (next === partyType) return;
+    setPartyType(next);
+    // An ID picked as a customer must never be saved as a vendor, or vice versa
+    if (selectedPartyId) {
+      setFormData((prev) => ({ ...prev, partyId: "", partyName: "", senderName: "", senderMobile: "" }));
+    }
+    setSelectedPartyId(null);
+    setInvoice(null);
+    setSearchResults([]);
+    setShowSuggestions(false);
+  };
+
   const handleSelectParty = (party: Customer | VendorApiItem) => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     let partyId = "";
     let partyName = "";
     let mobile = "";
@@ -1010,7 +1024,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                 <button
                   key={option.value}
                   disabled={fieldsDisabled}
-                  onClick={() => setPartyType(option.value as "CUSTOMER" | "VENDOR")}
+                  onClick={() => changePartyType(option.value as "CUSTOMER" | "VENDOR")}
                   style={
                     isActive
                       ? {
@@ -1084,6 +1098,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   onChange={(e) => {
                     setFormData({ ...formData, partyId: e.target.value });
                     setSelectedPartyId(null); // Clear ID on manual edit to force re-selection or handle manual UUIDs
+                    setInvoice(null);
                     if (paymentType === "IN" || paymentType === "OUT")
                       handleSearch(e.target.value);
                   }}
@@ -2080,11 +2095,12 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         isOpen={showNewParty}
         kind={partyType}
         initialName={formData.partyName}
+        initialPhone={/^\d{10}$/.test(formData.partyId.trim()) ? formData.partyId.trim() : ""}
         onClose={() => setShowNewParty(false)}
-        onCreated={(party) => {
+        onDone={(party, isNew) => {
           handleSelectParty(party);
           setShowNewParty(false);
-          showSnackbar(`${partyType === "CUSTOMER" ? "Customer" : "Vendor"} added`, "success");
+          showSnackbar(`${partyType === "CUSTOMER" ? "Customer" : "Vendor"} ${isNew ? "added" : "selected"}`, "success");
         }}
       />
 
