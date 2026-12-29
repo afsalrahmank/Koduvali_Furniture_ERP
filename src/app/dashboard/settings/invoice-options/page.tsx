@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import { VehicleListCard } from "./components/VehicleListCard";
 import { WhatsAppMessageCard } from "./components/WhatsAppMessageCard";
 import { useRef, useState, useEffect } from "react";
@@ -3749,7 +3750,7 @@ export default function InvoiceOptionsPage() {
       </div>
 
       <div className="mb-8 mt-6 flex flex-col gap-6">
-        <VehicleListCard />
+        {DEMO_MODE && <VehicleListCard />}
         <WhatsAppMessageCard />
       </div>
 

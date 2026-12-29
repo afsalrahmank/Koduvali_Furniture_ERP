@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -334,7 +335,8 @@ export default function GeneralSettingsPage() {
       financialYearFrom: generalForm.fromDate,
       financialYearTo: generalForm.toDate,
       stopSaleOnNegativeStock: generalForm.stopSaleOnNegativeStock,
-      bankAccountId: generalForm.bankAccountId,
+      // The live API does not know this field yet
+      ...(DEMO_MODE && { bankAccountId: generalForm.bankAccountId }),
     };
 
     try {
@@ -555,7 +557,7 @@ export default function GeneralSettingsPage() {
           </div>
 
           {/* Accounts Section */}
-          <div className="flex flex-col gap-6 md:flex-row md:gap-[129px]">
+          {DEMO_MODE && <div className="flex flex-col gap-6 md:flex-row md:gap-[129px]">
             <div className="flex-1 flex flex-col gap-1">
               <label
                 className="text-[16px] font-semibold text-[#0F172A] leading-[21px] tracking-[-0.02em]"
@@ -591,7 +593,7 @@ export default function GeneralSettingsPage() {
               />
             </div>
             <div className="flex-1" />
-          </div>
+          </div>}
 
           {/* Negative Stock Toggle Row */}
           <div className="flex flex-col gap-2">

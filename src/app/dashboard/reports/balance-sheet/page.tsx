@@ -1,6 +1,8 @@
 'use client';
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect, useCallback } from 'react';
+import { redirect } from 'next/navigation';
 import DashboardLayout from '@/app/dashboard/components/DashboardLayout';
 import DashboardHeader from '@/app/dashboard/components/DashboardHeader';
 import { Loader2, Download, Calendar as CalendarIcon } from 'lucide-react';
@@ -48,7 +50,14 @@ function isFixedNameEntry(name: string) {
 
 
 
+// The live backend's /reports/balance-sheet has a different shape and does not
+// balance, so outside the demo the accounting balance sheet is used instead.
 export default function BalanceSheetPage() {
+    if (!DEMO_MODE) redirect('/dashboard/accounting/reports/balance-sheet');
+    return <DemoBalanceSheet />;
+}
+
+function DemoBalanceSheet() {
     const { isInitialized } = useAuthContext();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -312,7 +321,7 @@ export default function BalanceSheetPage() {
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
                                                             isEmphasized={isSystemEntry(entry.ledgerName)}
-                                                            onEdit={(entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!DEMO_MODE || (entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'liability',
@@ -327,7 +336,7 @@ export default function BalanceSheetPage() {
                                                     <div className="text-xs text-gray-300 italic py-1">No active entries</div>
                                                 )}
 
-                                                <button
+                                                {DEMO_MODE && <button
                                                     onClick={() => setAddModal({
                                                         isOpen: true,
                                                         category: key,
@@ -337,7 +346,7 @@ export default function BalanceSheetPage() {
                                                     className="w-fit px-2 py-1 text-[11px] font-bold text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg transition-all"
                                                 >
                                                     + Add New Entry
-                                                </button>
+                                                </button>}
                                             </div>
 
                                         ))}
@@ -375,7 +384,7 @@ export default function BalanceSheetPage() {
                                                             label={entry.ledgerName}
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
-                                                            onEdit={(entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!DEMO_MODE || (entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'asset',
@@ -389,7 +398,7 @@ export default function BalanceSheetPage() {
                                                 ) : (
                                                     <div className="text-xs text-gray-300 italic py-1">No active entries</div>
                                                 )}
-                                                <button
+                                                {DEMO_MODE && <button
                                                     onClick={() => setAddModal({
                                                         isOpen: true,
                                                         category: key,
@@ -399,7 +408,7 @@ export default function BalanceSheetPage() {
                                                     className="w-fit px-2 py-1 text-[11px] font-bold text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg transition-all"
                                                 >
                                                     + Add New Entry
-                                                </button>
+                                                </button>}
 
                                             </div>
                                         ))}

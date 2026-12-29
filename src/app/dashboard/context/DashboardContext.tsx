@@ -63,16 +63,12 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
         customDateRange?.endDate
       );
       
-      if (response.success) {
-        setDashboardData(response.data);
-      } else {
-        setError(response.message);
-        // Still set data even if API failed (fallback data)
-        setDashboardData(response.data);
-      }
+      setDashboardData(response.data);
     } catch (err) {
       console.error('Failed to fetch dashboard data:', err);
-      setError('Failed to load dashboard data');
+      // Old figures must not stay on screen under a new date filter
+      setDashboardData(null);
+      setError('Could not load the dashboard. Check your internet connection and try again.');
     } finally {
       setIsLoading(false);
     }

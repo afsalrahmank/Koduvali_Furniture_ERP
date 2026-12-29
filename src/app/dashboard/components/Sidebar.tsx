@@ -9,6 +9,7 @@ import {
   CreditCard, Boxes, Wallet, Settings, PlayCircle, type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { DEMO_MODE } from '@/lib/demo/config';
 import { useSidebar } from '../context/SidebarContext';
 
 // RBAC Types
@@ -128,7 +129,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         { id: 'customer-ledger', label: 'Customer Ledger', href: '/dashboard/reports/customer-ledger', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
         { id: 'vendor-ledger', label: 'Vendor Ledger', href: '/dashboard/reports/vendor-ledger', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
         { id: 'bill-wise-profit', label: 'Bill-Wise Profit', href: '/dashboard/reports/bill-wise-profit', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
-        { id: 'balance-sheet', label: 'Balance Sheet', href: '/dashboard/reports/balance-sheet', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
+        { id: 'balance-sheet', label: 'Balance Sheet', href: DEMO_MODE ? '/dashboard/reports/balance-sheet' : '/dashboard/accounting/reports/balance-sheet', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
         { id: 'profit-loss', label: 'Profit & Loss', href: '/dashboard/reports/profit-loss', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
         { id: 'sale-product-wise', label: 'Sale Product Wise', href: '/dashboard/reports/product-wise', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },
         { id: 'sale-item-wise', label: 'Sale Item Wise', href: '/dashboard/reports/item-wise', roles: ['admin', 'manager', 'staff', 'viewer'], tiers: ['elite', 'premium'] },

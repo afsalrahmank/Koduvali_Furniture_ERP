@@ -1,5 +1,6 @@
 'use client';
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useMemo, useState, useEffect, useCallback, Suspense } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import DashboardLayout from '@/app/dashboard/components/DashboardLayout';
@@ -339,10 +340,10 @@ function SaleReportPage() {
           { key: 'date', label: 'Date & Time' },
           { key: 'referenceNumber', label: 'Sale Number' },
           { key: 'party', label: 'Customer Details' },
-          { key: 'billType', label: 'Bill Type' },
+          ...(DEMO_MODE ? [{ key: 'billType', label: 'Bill Type' }] : []),
           { key: 'customerGstin', label: 'Customer GSTIN' },
           { key: 'customerState', label: 'Customer State' },
-          { key: 'vehicleNumber', label: 'Vehicle' },
+          ...(DEMO_MODE ? [{ key: 'vehicleNumber', label: 'Vehicle' }] : []),
           { key: 'transaction', label: 'Transaction' },
           { key: 'paymentType', label: 'Payment type' },
           { key: 'amount', label: 'Amount' },

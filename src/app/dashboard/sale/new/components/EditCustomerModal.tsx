@@ -189,7 +189,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                                     required
                                 />
                             </div>
-                            <div className="flex flex-col gap-1.5">
+                            {DEMO_MODE && <div className="flex flex-col gap-1.5">
                                 <label className="text-[#0F172A] text-[14px] font-semibold">Second Phone Number</label>
                                 <input
                                     type="tel"
@@ -198,7 +198,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                                     placeholder="Optional"
                                     className="h-11 rounded-[12px] bg-[rgba(217,217,217,0.16)] px-5 text-[15px] outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-opacity-20"
                                 />
-                            </div>
+                            </div>}
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-[#0F172A] text-[14px] font-semibold">Email ID</label>
                                 <input

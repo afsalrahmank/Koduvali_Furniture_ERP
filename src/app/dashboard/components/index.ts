@@ -6,8 +6,6 @@ export { default as InventorySummary } from './InventorySummary';
 export { default as PaymentGraph } from './PaymentGraph';
 export { PaymentModal } from './PaymentModal';
 export { default as PlaceholderCard } from './PlaceholderCard';
-export { default as PurchaseCostGraph } from './PurchaseCostGraph';
-export { default as SalesCostGraph } from './SalesCostGraph';
 export { default as ShimmerLoader } from './ShimmerLoader';
 export { default as Sidebar } from './Sidebar';
 export { default as StatCard } from './StatCard';

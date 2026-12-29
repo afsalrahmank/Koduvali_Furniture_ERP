@@ -7,7 +7,7 @@ import type {
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
-  "https://aibillo-backend-1.onrender.com";
+  "";
 
 export interface PaginationMeta {
   page: number;

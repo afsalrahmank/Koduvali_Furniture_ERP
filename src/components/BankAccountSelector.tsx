@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import type { SingleValue } from "react-select";
@@ -69,7 +70,12 @@ const selectStyles = {
     }),
 };
 
-export default function BankAccountSelector({
+/** The live API has no bank accounts yet, so there is nothing to pick from outside the demo. */
+export default function BankAccountSelector(props: BankAccountSelectorProps) {
+    return DEMO_MODE ? <Selector {...props} /> : null;
+}
+
+function Selector({
     value,
     onChange,
     label = "Select Bank Account",

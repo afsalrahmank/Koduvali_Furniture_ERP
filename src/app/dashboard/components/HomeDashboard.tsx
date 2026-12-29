@@ -1,5 +1,6 @@
 "use client";
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -248,7 +249,7 @@ export default function HomeDashboard() {
 
         {/* Total sales */}
         <KpiMoney
-          title="Total Sales (excl. GST)"
+          title={DEMO_MODE ? 'Total Sales (excl. GST)' : 'Total Sales'}
           loading={loading}
           value={sa?.sales_cost ?? 0}
           prev={prev === undefined ? undefined : prev?.salesCost ?? null}
@@ -385,7 +386,7 @@ function InventoryCard({ loading, stock, stockSale }: { loading: boolean; stock:
   const margin = stockSale - stock;
   const rows = [
     { label: 'Stock Amount', hint: 'At purchase cost', value: stock },
-    { label: 'Stock Sale Amount', hint: 'At selling price, excl. GST', value: stockSale },
+    { label: 'Stock Sale Amount', hint: DEMO_MODE ? 'At selling price, excl. GST' : 'At selling price', value: stockSale },
   ];
   return (
     <div className={`${card} p-5 lg:p-6 flex flex-col`}>

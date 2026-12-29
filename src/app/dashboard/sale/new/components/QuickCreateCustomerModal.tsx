@@ -1,5 +1,6 @@
 'use client';
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect } from 'react';
 import { createCustomer } from '@/app/dashboard/customer/create/services/customerApi';
 import type { CreateCustomerRequest } from '@/app/dashboard/customer/create/types';
@@ -280,7 +281,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
+              {DEMO_MODE && <div className="flex flex-col gap-2">
                 <label className="text-[#0F172A] text-[14px] font-semibold">
                   Second Phone Number
                 </label>
@@ -292,7 +293,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
                   disabled={isLoading}
                   className="h-11 rounded-[12px] bg-[rgba(217,217,217,0.16)] px-5 text-[15px] outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-opacity-20"
                 />
-              </div>
+              </div>}
 
               <div className="flex flex-col gap-2">
                 <label className="text-[#0F172A] text-[14px] font-semibold">
