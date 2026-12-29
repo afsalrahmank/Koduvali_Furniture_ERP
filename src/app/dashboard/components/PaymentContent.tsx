@@ -3,15 +3,13 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   getCustomers,
-  createCustomer,
   Customer,
 } from "../customers/services/customerApi";
 import {
   fetchVendors,
-  createVendor,
   VendorApiItem,
 } from "../vendors/services/vendorApi";
-import { Link, Trash2, Search } from "lucide-react";
+import { Link, Trash2, Search, Printer, UserPlus } from "lucide-react";
 import { useAuthContext } from "@/context/AuthContext";
 import { authenticatedFetch } from "@/lib/auth";
 
@@ -30,10 +28,14 @@ import {
   createPaymentOut,
   updatePaymentIn,
   updatePaymentOut,
+  getPaymentInById,
+  getPaymentOutById,
   PaymentInRecord,
 } from "../customers/services/paymentApi";
 import { useSettingsContext } from "../settings/context/SettingsContext";
 import { CustomDateInput } from "@/components/CustomDateInput";
+import { AddPartyModal } from "./AddPartyModal";
+import { printPaymentSlip, PaymentSlipRecord } from "../utils/printPaymentSlip";
 
 interface PaymentContentProps {
   type: "IN" | "OUT";
@@ -55,7 +57,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   onSave,
 }) => {
   const { isInitialized } = useAuthContext();
-  const { paymentMethodSettings } = useSettingsContext();
+  const { paymentMethodSettings, invoiceSettings, printSettings } =
+    useSettingsContext();
 
   const formatLocalDate = (date: Date): string => {
     const year = date.getFullYear();
@@ -349,6 +352,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     amount: number;
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [showAddParty, setShowAddParty] = useState(false);
   const [editMode, setEditMode] = useState(false);
 
   // Snackbar State
@@ -551,7 +555,51 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     }, 500); // 500ms debounce
   };
 
+  // Forget the chosen party, and the bill linked to it
+  const clearSelectedParty = () => {
+    setSelectedPartyId(null);
+    setInvoice(null);
+  };
+
+  const changePartyType = (next: "CUSTOMER" | "VENDOR") => {
+    if (next === partyType) return;
+    setPartyType(next);
+    // An ID picked as a customer must never be saved as a vendor, or vice versa
+    if (selectedPartyId) {
+      setFormData((prev) => ({
+        ...prev,
+        partyId: "",
+        partyName: "",
+        senderName: "",
+        senderMobile: "",
+      }));
+    }
+    clearSelectedParty();
+    setSearchResults([]);
+    setHasSearched(false);
+    setShowSuggestions(false);
+  };
+
+  const openAddParty = () => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    setShowSuggestions(false);
+    setShowAddParty(true);
+  };
+
+  // Carry what was typed in the search boxes into the add form
+  const typedParty = (() => {
+    if (selectedPartyId) return { name: "", phone: "" };
+    const typed = [formData.partyName.trim(), formData.partyId.trim()];
+    const isPhone = (value: string) => /^[+\d\s-]+$/.test(value);
+    return {
+      name: typed.find((value) => value && !isPhone(value)) || "",
+      phone: (typed.find(isPhone) || "").replace(/\D/g, "").slice(-10),
+    };
+  })();
+
   const handleSelectParty = (party: Customer | VendorApiItem) => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    if (party.id !== selectedPartyId) setInvoice(null);
     let partyId = "";
     let partyName = "";
     let mobile = "";
@@ -597,8 +645,12 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   const mobileLabel = isPaymentIn ? "Sender Mobile" : "Receiver Mobile";
   const amountLabel = isPaymentIn ? "Amount Received" : "Amount Paid";
 
-  const handleSavePayment = async () => {
-    console.log('Save Details button clicked');
+  const partyLabel = partyType === "CUSTOMER" ? "Customer" : "Vendor";
+
+  const printSlip = (payment: PaymentSlipRecord) =>
+    printPaymentSlip(type, payment, { invoiceSettings, printSettings });
+
+  const handleSavePayment = async (printAfterSave = false) => {
     try {
       setIsSaving(true);
 
@@ -645,6 +697,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         return lower as "upi" | "card" | "cash" | "check";
       };
 
+      let response;
       if (paymentType === "IN") {
         const paymentData = partyType === "CUSTOMER"
           ? {
@@ -696,7 +749,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           };
 
         console.log("Saving payment-in:", paymentData);
-        let response;
         if (editMode && paymentId) {
           response = await updatePaymentIn(paymentId, paymentData);
           console.log("Payment-in updated successfully:", response);
@@ -759,7 +811,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           };
 
         console.log("Saving payment-out:", paymentData);
-        let response;
         if (editMode && paymentId) {
           response = await updatePaymentOut(paymentId, paymentData);
           console.log("Payment Out updated successfully:", response);
@@ -767,42 +818,49 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           response = await createPaymentOut(paymentData);
           console.log("Payment Out creation response:", response);
         }
-        showSnackbar("Payment saved successfully!", "success");
-        setTimeout(() => {
-          if (editMode && onSave) {
-            onSave();
-            setEditMode(false);
-          } else {
-            setFormData({
-              partyId: "",
-              partyName: "",
-              paymentMethod: "UPI",
-              senderName: "",
-              senderMobile: "",
-              description: "",
-              amountReceived: "",
-              discount: "",
-              adjustment: "",
-              transactionId: "",
-              chequeDate: "",
-              chequeRefNo: "",
-              upiId: "",
-            });
-            setSelectedPartyId(null);
-            setInvoice(null);
-            setSearchResults([]);
-            setHasSearched(false);
-            const resetNow = new Date();
-            setPaymentDate(formatLocalDate(resetNow));
-            setPaymentTime(formatLocalTime(resetNow));
-            setHasManualPaymentDateTime(false);
-          }
-          setIsSaving(false);
-        }, 1500);
-        return;
       }
 
       showSnackbar("Payment saved successfully!", "success");
+
+      if (printAfterSave) {
+        // Printing must never make a saved payment look like it failed
+        try {
+          const loadPayment =
+            paymentType === "IN" ? getPaymentInById : getPaymentOutById;
+          const saved = response.id
+            ? await loadPayment(response.id).catch(() => null)
+            : null;
+          const isUpiOrCard = ["UPI", "Card"].includes(formData.paymentMethod);
+          printSlip(
+            saved ?? {
+              paymentNumber: response.paymentNumber as string | undefined,
+              amount: finalAmount,
+              paymentMethod: formData.paymentMethod,
+              paymentDate: effectiveDate,
+              paymentTime: effectivePaymentTimeIso,
+              ...(partyType === "CUSTOMER"
+                ? { customerId: selectedPartyId }
+                : { vendorId: selectedPartyId }),
+              partyName: formData.partyName,
+              partyPhone: formData.senderMobile,
+              partyCode: formData.partyId,
+              givenBy: formData.senderName,
+              remarks: formData.description,
+              transactionId: isUpiOrCard ? formData.transactionId : undefined,
+              checkNumber:
+                formData.paymentMethod === "Cheque"
+                  ? formData.chequeRefNo
+                  : undefined,
+            }
+          );
+        } catch (printError) {
+          console.error("Print failed:", printError);
+          showSnackbar(
+            "Payment saved, but the slip could not be printed. Print it from the payments list.",
+            "error"
+          );
+        }
+      }
 
       // Reset form after successful save or call onSave callback
       setTimeout(() => {
@@ -1050,7 +1108,9 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                 <button
                   key={option.value}
                   disabled={fieldsDisabled}
-                  onClick={() => setPartyType(option.value as "CUSTOMER" | "VENDOR")}
+                  onClick={() =>
+                    changePartyType(option.value as "CUSTOMER" | "VENDOR")
+                  }
                   style={
                     isActive
                       ? {
@@ -1095,6 +1155,16 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                 </button>
               );
             })}
+            {!fieldsDisabled && (
+              <button
+                type="button"
+                onClick={openAddParty}
+                className="ml-auto flex h-[43px] items-center gap-2 rounded-xl border border-dashed border-[#4F46E5] px-4 text-sm font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF]"
+              >
+                <UserPlus size={18} />
+                Add New {partyLabel}
+              </button>
+            )}
           </div>
 
           {/* Party and Party Name Row */}
@@ -1122,8 +1192,13 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   value={formData.partyId}
                   disabled={fieldsDisabled}
                   onChange={(e) => {
-                    setFormData({ ...formData, partyId: e.target.value });
-                    setSelectedPartyId(null); // Clear ID on manual edit to force re-selection or handle manual UUIDs
+                    setFormData({
+                      ...formData,
+                      partyId: e.target.value,
+                      // The old name no longer matches once the ID is edited
+                      ...(selectedPartyId && { partyName: "" }),
+                    });
+                    clearSelectedParty();
                     if (paymentType === "IN" || paymentType === "OUT")
                       handleSearch(e.target.value);
                   }}
@@ -1170,7 +1245,12 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   value={formData.partyName}
                   disabled={fieldsDisabled}
                   onChange={(e) => {
-                    setFormData({ ...formData, partyName: e.target.value });
+                    setFormData({
+                      ...formData,
+                      partyName: e.target.value,
+                      ...(selectedPartyId && { partyId: "" }),
+                    });
+                    clearSelectedParty();
                     if (paymentType === "IN" || paymentType === "OUT")
                       handleSearch(e.target.value);
                   }}
@@ -1195,126 +1275,28 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   }}
                 />
               </div>
-              {!fieldsDisabled && hasSearched && searchResults.length === 0 && (
-                <button
-                  onClick={async () => {
-                    try {
-                      setIsSaving(true);
-                      if (partyType === "CUSTOMER") {
-                        const newCustomer = await createCustomer({
-                          customerCode: "CUST001",
-                          customerName: formData.partyName || "John Doe",
-                          phoneNumber: "+911234567890",
-                          email: "john.doe@example.com",
-                          address: "123 Main Street",
-                          city: "Mumbai",
-                          state: "Maharashtra",
-                          country: "India",
-                          pinCode: "400001",
-                          categories: ["General", "Party wear"],
-                          types: ["general", "local"],
-                          openingBalanceAmount: 0,
-                          openingBalanceType: "credit",
-                          openingBalanceDate: "2024-01-01",
-                          openingBalanceNote: "Previous year balance",
-                          accountNumber: "1234567890",
-                          bankName: "State Bank of India",
-                          branch: "Mumbai Main Branch",
-                          ifscCode: "SBIN0001234",
-                          upiId: "john.doe@paytm",
-                          accountPhoneNumber: "+911234567890",
-                          isActive: true,
-                        });
-
-                        handleSelectParty(newCustomer);
-                        setFormData((prev) => ({ ...prev, senderMobile: "" }));
-                        showSnackbar(
-                          "Customer created successfully",
-                          "success"
-                        );
-                      } else {
-                        const uid = Math.floor(1000 + Math.random() * 9000);
-                        const newVendor = await createVendor({
-                          vendorCode: `VEND${uid}`,
-                          vendorName:
-                            formData.partyName || "ABC Textiles Pvt Ltd",
-                          contactNumber: "+919876543210",
-                          email: "contact@abctextiles.com",
-                          gstin: "33ABCDE1234F1Z5",
-                          tradeName: "ABC Fabrics",
-                          address: "123 Textile Street, Industrial Area",
-                          buildingNumber: "B-15",
-                          place: "Industrial Area",
-                          street: "Textile Street",
-                          city: "Chennai",
-                          state: "Tamil Nadu",
-                          country: "India",
-                          pinCode: "600001",
-                          contactPerson1Name: "John Doe",
-                          contactPerson1Phone: "+919876543211",
-                          contactPerson2Name: "Jane Smith",
-                          contactPerson2Phone: "+919876543212",
-                          contactPerson3Name: "Mike Johnson",
-                          contactPerson3Phone: "+919876543213",
-                          departments: ["G", "DG", "GD"],
-                          categories: ["Party wear", "Silk wear", "General"],
-                          types: ["general", "local", "type1"],
-                          openingBalanceAmount: 50000,
-                          openingBalanceType: "credit",
-                          openingBalanceDate: "2024-01-01T00:00:00.000Z",
-                          openingBalanceNote:
-                            "Initial balance from previous system",
-                          agentName: "Sales Agent Name",
-                          agentPhone1: "+919876543214",
-                          agentPhone2: "+919876543215",
-                          area: "North Chennai",
-                          accountNumber: "1234567890",
-                          bankName: "State Bank of India",
-                          branch: "Chennai Main Branch",
-                          ifscCode: "SBIN0001234",
-                          upiId: "abc@paytm",
-                          accountPhoneNumber: "+919876543216",
-                          isActive: true,
-                        });
-
-                        handleSelectParty(newVendor);
-                        setFormData((prev) => ({ ...prev, senderMobile: "" }));
-                        showSnackbar("Vendor created successfully", "success");
-                      }
-                      setHasSearched(false);
-                    } catch (error) {
-                      console.error("Failed to create customer:", error);
-                      showSnackbar(
-                        error instanceof Error
-                          ? error.message
-                          : "Failed to create customer",
-                        "error"
-                      );
-                    } finally {
-                      setIsSaving(false);
-                    }
-                  }}
-                  disabled={isSaving}
-                  style={{
-                    padding: "10px 32px",
-                    height: "48px",
-                    background: "#4F46E5",
-                    borderRadius: "27px",
-                    fontFamily: "DM Sans",
-                    fontWeight: 600,
-                    fontSize: "16px",
-                    lineHeight: "20px",
-                    color: "#F6F7FB",
-                    border: "none",
-                    cursor: "pointer",
-                    marginLeft: "20px",
-                    opacity: isSaving ? 0.7 : 1,
-                  }}
-                >
-                  {isSaving ? "Adding..." : "Add"}
-                </button>
-              )}
             </div>
+
+            {/* Nothing matched: offer to add the party */}
+            {!fieldsDisabled &&
+              showSuggestions &&
+              hasSearched &&
+              !selectedPartyId &&
+              searchResults.length === 0 && (
+                <div className="absolute left-[130px] top-[60px] z-10 flex w-[390px] items-center justify-between gap-3 rounded-xl border border-[#EEF0F4] bg-white px-4 py-3 shadow-lg">
+                  <span className="text-sm text-[#64748B]">
+                    No {partyLabel.toLowerCase()} found
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openAddParty}
+                    className="flex items-center gap-2 text-sm font-semibold text-[#4F46E5] hover:text-[#4338CA]"
+                  >
+                    <UserPlus size={16} />
+                    Add New {partyLabel}
+                  </button>
+                </div>
+              )}
 
             {/* Suggestions Dropdown */}
             {showSuggestions && searchResults.length > 0 && (
@@ -2162,6 +2144,16 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
               >
                 {viewMode && !editMode ? "Back" : "Cancel"}
               </button>
+              {viewMode && !editMode && initialData && (
+                <button
+                  type="button"
+                  onClick={() => printSlip(initialData)}
+                  className="flex h-10 items-center gap-2 rounded-full border border-[#4F46E5] px-6 font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF]"
+                >
+                  <Printer size={18} />
+                  Print Slip
+                </button>
+              )}
               {viewMode && !editMode && (
                 <button
                   onClick={() => setEditMode(true)}
@@ -2186,7 +2178,18 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
               )}
               {(!viewMode || editMode) && (
                 <button
-                  onClick={handleSavePayment}
+                  type="button"
+                  onClick={() => handleSavePayment(true)}
+                  disabled={isSaving}
+                  className="flex h-10 items-center gap-2 rounded-full border border-[#4F46E5] px-6 font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Printer size={18} />
+                  Save & Print
+                </button>
+              )}
+              {(!viewMode || editMode) && (
+                <button
+                  onClick={() => handleSavePayment()}
                   disabled={isSaving}
                   style={{
                     padding: "10px 32px",
@@ -2215,6 +2218,24 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           </div>
         </>
       </div>
+
+      {showAddParty && (
+        <AddPartyModal
+          partyType={partyType}
+          initialName={typedParty.name}
+          initialPhone={typedParty.phone}
+          onClose={() => setShowAddParty(false)}
+          onSuccess={(party, isNew) => {
+            handleSelectParty(party);
+            setHasSearched(false);
+            setShowAddParty(false);
+            showSnackbar(
+              isNew ? `${partyLabel} added` : `${partyLabel} selected`,
+              "success"
+            );
+          }}
+        />
+      )}
 
       {/* Invoice Linking Modal */}
       {showInvoiceSelection && (

@@ -17,7 +17,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, typ
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 9999 }}
       onClick={onClose}
     >
-      <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '95vw' }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '95vw', maxHeight: '98vh', overflowY: 'auto', borderRadius: '48px' }}>
         <PaymentContent type={type} onCancel={onClose} isModal={true} />
       </div>
     </div>
