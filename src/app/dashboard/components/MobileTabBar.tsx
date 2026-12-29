@@ -30,7 +30,7 @@ export default function MobileTabBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { isMobileMenuOpen, setIsMobileMenuOpen } = useSidebar();
-  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal, openAddExpenseModal } = usePaymentModal();
+  const { openAddServiceModal, openAddExpenseModal } = usePaymentModal();
   const [createOpen, setCreateOpen] = useState(false);
   const [ledgerPicker, setLedgerPicker] = useState<"customer" | "vendor" | null>(null);
 
@@ -42,8 +42,8 @@ export default function MobileTabBar() {
         { label: "New Sale", icon: ShoppingCart, run: go("/dashboard/sale/new") },
         { label: "New Purchase", icon: PackageOpen, run: go("/dashboard/purchase/new") },
         { label: "Quotation", icon: FileText, run: go("/dashboard/sale/quotation/new") },
-        { label: "Payment In", icon: ArrowDownLeft, run: openPaymentInModal },
-        { label: "Payment Out", icon: ArrowUpRight, run: openPaymentOutModal },
+        { label: "Payment In", icon: ArrowDownLeft, run: go("/dashboard/sale/payment-in/new") },
+        { label: "Payment Out", icon: ArrowUpRight, run: go("/dashboard/purchase/payment-out/new") },
         { label: "Add Service", icon: PlusCircle, run: openAddServiceModal },
         { label: "Add Expense", icon: Wallet, run: openAddExpenseModal },
       ],

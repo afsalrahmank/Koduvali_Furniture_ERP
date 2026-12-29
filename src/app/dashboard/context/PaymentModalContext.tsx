@@ -2,13 +2,11 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
-type ModalType = 'IN' | 'OUT' | 'ADD_SERVICE' | 'ADD_EXPENSE' | null;
+type ModalType = 'ADD_SERVICE' | 'ADD_EXPENSE' | null;
 
 interface PaymentModalContextType {
   isOpen: boolean;
   modalType: ModalType;
-  openPaymentInModal: () => void;
-  openPaymentOutModal: () => void;
   openAddServiceModal: () => void;
   openAddExpenseModal: () => void;
   closeModal: () => void;
@@ -19,16 +17,6 @@ const PaymentModalContext = createContext<PaymentModalContextType | undefined>(u
 export const PaymentModalProvider = ({ children }: { children: ReactNode }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [modalType, setModalType] = useState<ModalType>(null);
-
-  const openPaymentInModal = () => {
-    setModalType('IN');
-    setIsOpen(true);
-  };
-
-  const openPaymentOutModal = () => {
-    setModalType('OUT');
-    setIsOpen(true);
-  };
 
   const openAddServiceModal = () => {
     setModalType('ADD_SERVICE');
@@ -50,8 +38,6 @@ export const PaymentModalProvider = ({ children }: { children: ReactNode }) => {
       value={{
         isOpen,
         modalType,
-        openPaymentInModal,
-        openPaymentOutModal,
         openAddServiceModal,
         openAddExpenseModal,
         closeModal,

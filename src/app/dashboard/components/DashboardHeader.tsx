@@ -35,7 +35,7 @@ const DashboardHeader = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [ledgerPicker, setLedgerPicker] = useState<'customer' | 'vendor' | null>(null);
   const [greeting, setGreeting] = useState(getTimeBasedGreeting());
-  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal, openAddExpenseModal } = usePaymentModal();
+  const { openAddServiceModal, openAddExpenseModal } = usePaymentModal();
   const { user, store, logout: handleLogout } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
@@ -182,9 +182,7 @@ const DashboardHeader = () => {
                       e.preventDefault();
                       e.stopPropagation();
                       setIsDropdownOpen(false);
-                      setTimeout(() => {
-                        openPaymentInModal();
-                      }, 10);
+                      router.push('/dashboard/sale/payment-in/new');
                     }}
                     className="flex items-center gap-3 rounded-lg transition-all duration-200"
                     style={{
@@ -226,9 +224,7 @@ const DashboardHeader = () => {
                       e.preventDefault();
                       e.stopPropagation();
                       setIsDropdownOpen(false);
-                      setTimeout(() => {
-                        openPaymentOutModal();
-                      }, 10);
+                      router.push('/dashboard/purchase/payment-out/new');
                     }}
                     className="flex items-center gap-3 rounded-lg transition-all duration-200"
                     style={{

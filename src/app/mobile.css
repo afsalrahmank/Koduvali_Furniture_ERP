@@ -3,7 +3,8 @@
  *
  * Many screens were drawn for a wide monitor with fixed pixel widths. Rather
  * than fork every form, this file relaxes those widths inside .app-main (the
- * dashboard content area). Nothing here applies from 1024px up, or when printing.
+ * dashboard content area). Nothing here applies from 1024px up, or when printing,
+ * except the payment form rules at the end.
  */
 
 @keyframes sheet-up {
@@ -68,17 +69,6 @@
   .app-main .overflow-x-auto[class*="min-w-["] { min-width: 0; }
 }
 
-@media screen and (max-width: 1023px) {
-  /* Payment In / Out opens as a bottom sheet; its form sets padding and radius inline */
-  .payment-sheet > div {
-    max-height: 90dvh;
-    overflow-y: auto;
-    max-width: none !important;
-    padding: 20px 16px calc(env(safe-area-inset-bottom) + 20px) !important;
-    border-radius: 24px 24px 0 0 !important;
-  }
-}
-
 @media screen and (max-width: 767px) {
   /* Form rows: two columns become one, and each label sits above its field */
   .app-main .gap-\[31px\] { flex-wrap: wrap; gap: 20px; }
@@ -103,12 +93,25 @@
   /* Lets fields with a % / Rs switch shrink with their box */
   .app-main input.flex-1 { min-width: 0; }
 
-  /* Payment In / Out: paired fields stack */
-  .payment-sheet .gap-\[60px\] { flex-direction: column; align-items: stretch; gap: 24px; }
-  .payment-sheet .gap-\[60px\] > .flex-1 { flex: none; }
-  .payment-sheet .ml-\[29px\] { margin-left: 12px; min-width: 0; }
-  .payment-sheet .justify-between.items-center:has(> .flex.gap-4) { flex-wrap: wrap; gap: 12px; }
+  .payment-form { padding: 20px 16px !important; }
 
   /* Form buttons */
   .app-main .justify-center.gap-6 { flex-wrap: wrap; gap: 12px; }
+}
+
+/*
+ * Payment In / Out goes by the width of the form itself, so it also stacks on
+ * small laptops where the sidebar takes up part of the window.
+ */
+.payment-form { container: payment-form / inline-size; }
+@container payment-form (max-width: 980px) {
+  .payment-form .gap-\[60px\] { flex-direction: column; align-items: stretch; gap: 24px; }
+  .payment-form .gap-\[60px\] > div { flex: none; width: 100% !important; max-width: 620px; }
+  .payment-form input { min-width: 0; }
+  .payment-form .justify-between.items-center:has(> .flex.gap-4) { flex-wrap: wrap; gap: 16px; }
+}
+@container payment-form (max-width: 560px) {
+  .payment-form .ml-\[29px\] { margin-left: 12px; min-width: 0; }
+  .payment-form .justify-between > .flex.gap-4 { flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+  .payment-form .justify-between > .flex.gap-4 > button { white-space: nowrap; }
 }

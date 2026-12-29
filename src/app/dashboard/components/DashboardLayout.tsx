@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
 import { useSidebar } from "../context/SidebarContext";
 import { usePaymentModal } from "../context/PaymentModalContext";
-import { PaymentModal } from "./PaymentModal";
 import { AddServiceModal } from "./AddServiceModal";
 import AddExpenseModal from "../expenses/components/AddExpenseModal";
 import DemoBar from "./DemoBar";
@@ -44,14 +43,12 @@ const DashboardLayoutContent = ({
         <DemoBar />
         <div className={`w-full ${noPadding ? "" : "px-4 pb-6 sm:px-6 lg:px-8 lg:pb-8"}`}>{children}</div>
 
-        {/* Payment Modals - Rendered inside main content area */}
+        {/* Quick-add modals - Rendered inside main content area */}
         {modalType === 'ADD_SERVICE' ? (
           <AddServiceModal isOpen={isOpen} onClose={closeModal} />
         ) : modalType === 'ADD_EXPENSE' ? (
           <AddExpenseModal isOpen={isOpen} onClose={closeModal} onSuccess={() => window.dispatchEvent(new Event('kf:expense-added'))} />
-        ) : modalType && (
-          <PaymentModal isOpen={isOpen} onClose={closeModal} type={modalType as 'IN' | 'OUT'} />
-        )}
+        ) : null}
       </main>
     </div>
   );

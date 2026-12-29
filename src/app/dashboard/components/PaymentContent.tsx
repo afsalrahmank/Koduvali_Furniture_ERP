@@ -35,8 +35,7 @@ import { CustomDateInput } from "@/components/CustomDateInput";
 
 interface PaymentContentProps {
   type: "IN" | "OUT";
-  onCancel?: () => void; // Used by both modal and page
-  isModal?: boolean;
+  onCancel?: () => void;
   initialData?: PaymentInRecord;
   viewMode?: boolean;
   paymentId?: string;
@@ -46,7 +45,6 @@ interface PaymentContentProps {
 export const PaymentContent: React.FC<PaymentContentProps> = ({
   type,
   onCancel,
-  isModal = false,
   initialData,
   viewMode = false,
   paymentId,
@@ -895,34 +893,16 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   return (
     <>
       <div
-        className="bg-white relative"
+        className="payment-form bg-white relative"
         style={{
           width: "100%",
           maxWidth: "1180px",
-          borderRadius: isModal ? "48px" : "20px",
+          borderRadius: "20px",
           padding: "36px",
           border: "1px solid #E5E7EB",
         }}
       >
         <>
-          {/* Header with Title */}
-          {isModal && (
-            <div className="flex justify-between items-start mb-8">
-              <h2
-                style={{
-                  fontFamily: "DM Sans",
-                  fontWeight: 700,
-                  fontSize: "24px",
-                  lineHeight: "24px",
-                  letterSpacing: "-0.02em",
-                  color: "#1E293B",
-                }}
-              >
-                Payment - {type}
-              </h2>
-            </div>
-          )}
-
           {/* Date & Time */}
           <div className="flex items-center mb-6" style={{ width: "520px" }}>
             <label

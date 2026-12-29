@@ -4,7 +4,6 @@ export { default as DashboardLayout } from './DashboardLayout';
 export { default as GlobalFilters } from './GlobalFilters';
 export { default as InventorySummary } from './InventorySummary';
 export { default as PaymentGraph } from './PaymentGraph';
-export { PaymentModal } from './PaymentModal';
 export { default as PlaceholderCard } from './PlaceholderCard';
 export { default as PurchaseCostGraph } from './PurchaseCostGraph';
 export { default as SalesCostGraph } from './SalesCostGraph';

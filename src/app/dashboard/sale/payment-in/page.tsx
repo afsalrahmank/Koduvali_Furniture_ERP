@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
-import { PaymentContent } from '../../components/PaymentContent';
 import DashboardLayout from '../../components/DashboardLayout';
 import DashboardHeader from '../../components/DashboardHeader';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -35,7 +34,6 @@ function PaymentInPageContent() {
   const vendorId = searchParams?.get('vendorId');
   const customerId = searchParams?.get('customerId');
 
-  const [isAddingNew, setIsAddingNew] = useState(false);
   const [payments, setPayments] = useState<PaymentInRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,10 +84,10 @@ function PaymentInPageContent() {
 
   // Initial load
   useEffect(() => {
-    if (isInitialized && !isAddingNew) {
+    if (isInitialized) {
       loadPayments();
     }
-  }, [loadPayments, isAddingNew, isInitialized]);
+  }, [loadPayments, isInitialized]);
 
   // Reset to page 1 on search
   useEffect(() => {
@@ -207,30 +205,6 @@ function PaymentInPageContent() {
     }
   };
 
-  if (isAddingNew) {
-    return (
-      <DashboardLayout>
-        <DashboardHeader />
-        <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-2 pt-0 pb-8">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[26px] font-bold text-[#0F172A]">Create Payment In</h2>
-            </div>
-          </div>
-          <div className="flex w-full items-center justify-center">
-            <PaymentContent
-              type="IN"
-              onCancel={() => {
-                setIsAddingNew(false);
-                loadPayments();
-              }}
-            />
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
   return (
     <DashboardLayout>
       <DashboardHeader />
@@ -253,7 +227,7 @@ function PaymentInPageContent() {
                 onExportClick={() => setShowExportModal(true)}
                 showActionButton={true}
                 actionButtonLabel="Add Payment In"
-                onActionClick={() => setIsAddingNew(true)}
+                onActionClick={() => router.push('/dashboard/sale/payment-in/new')}
               />
             </div>
 
