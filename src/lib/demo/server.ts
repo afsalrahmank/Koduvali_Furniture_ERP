@@ -3,7 +3,7 @@ import { accountingReport, balanceOf, journal, live, partyAccounts, partyName, s
 import { DEMO_REFRESH_TOKEN, demoSession } from "./config";
 import { intelligence } from "./intelligence";
 import { dayOf, inRange, matches, paginate, type Query, rangeOf, sortRows } from "./query";
-import { businessReport, creditDetails, creditReport, dashboard, stockReview } from "./reports";
+import { accountOpenings, businessReport, creditDetails, creditReport, dashboard, stockReview } from "./reports";
 import { createSeed, DB_VERSION, type DemoDb, DEFAULT_MAPPING, localDate, numberSetting, PERMISSIONS, rollForward, type Row } from "./seed";
 
 const KEY = "kf_demo_db";
@@ -92,6 +92,7 @@ function toDoc(d: DemoDb, body: Row, dateKeys: string[]): Row {
   delete doc.totalAmount; delete doc.saveAsDraft;
   for (const k of dateKeys) doc[k] = stamp(body[k]);
   const customer = d.customers.find((c: Row) => c.id === body.customerId); if (customer) Object.assign(doc, { customerName: customer.customerName, customerCode: customer.customerCode, customerPhone: customer.phoneNumber });
+  if (customer && body.customerGstin && !customer.gstin) customer.gstin = body.customerGstin;
   doc.items = ((body.items || []) as Row[]).map((i) => ({ ...i, costPrice: d.products.find((p: Row) => p.id === i.productId)?.purchasePrice ?? num(i.billCost) }));
   if (!doc.items.length) throw new HttpError(400, "Add at least one item");
   return doc;
@@ -116,7 +117,7 @@ function filterDocs(d: DemoDb, rows: Row[], q: Query, dateKey: string, numberKey
 function bills(d: DemoDb, method: string, id: string | undefined, q: Query, body: Row, o: { rows: Row[]; what: string; prefix: string; dateKey: string; timeKey: string; extraDates?: string[]; numberKey: string; number: () => string; stock: 1 | -1 | 0; returns?: Row[]; summary?: (docs: Row[]) => Row }): unknown {
   const dates = [o.dateKey, o.timeKey, ...(o.extraDates || [])];
   if (method === "GET" && !id) {
-    const rows = filterDocs(d, o.rows, q, o.dateKey, o.numberKey); const { data, meta } = paginate(rows, q);
+    const rows = filterDocs(d, o.rows, q, q.dateField === "createdAt" || o.extraDates?.includes(q.dateField) ? q.dateField : o.dateKey, o.numberKey); const { data, meta } = paginate(rows, q);
     return { data: data.map((r) => docOut(d, r)), ...meta, ...(o.summary ? { summary: o.summary(live(rows).map((r) => computeDoc(r))) } : {}) };
   }
   if (method === "GET") return docOut(d, find(o.rows, id!, o.what));
@@ -130,7 +131,7 @@ function bills(d: DemoDb, method: string, id: string | undefined, q: Query, body
     const doc = find(o.rows, id, o.what); const number = doc[o.numberKey]; const applied = doc.returnAmountApplied;
     if (o.stock) moveStock(d, doc, (o.stock * -1) as 1 | -1);
     if (body.items?.length) {
-      const next = toDoc(d, body, dates); if (dayOf(next[o.dateKey]) === dayOf(doc[o.dateKey])) for (const k of dates) next[k] = doc[k] ?? next[k];
+      const next = toDoc(d, body, dates); for (const k of dates) if (body[k] === undefined || dayOf(next[k]) === dayOf(doc[k])) next[k] = doc[k] ?? next[k];
       touch(doc, next); doc.initialPaid = Math.max(0, r2(num(doc.paidAmount) - allocated(d, doc.id)));
     } else touch(doc, { ...body, status: body.saveAsDraft === false && doc.status === "draft" ? "confirmed" : body.status || doc.status });
     doc[o.numberKey] = number; doc.returnAmountApplied = applied;
@@ -154,6 +155,7 @@ function unallocate(d: DemoDb, p: Row) { for (const a of p.allocations || []) { 
 function allocate(d: DemoDb, p: Row, incoming: boolean) {
   p.allocations = [];
   if (incoming ? p.vendorId : p.customerId) return; // refunds stay on account
+  if (p.isAdvance) return; // kept aside until a bill needs it
   const rows: Row[] = incoming ? d.sales : d.purchases; const only = incoming ? p.salesInvoiceId : p.purchaseInvoiceId; let left = num(p.amount);
   for (const doc of live(rows).filter((r) => (only ? r.id === only : incoming ? r.customerId === p.customerId : r.vendorId === p.vendorId)).sort((a, b) => a.invoiceDate.localeCompare(b.invoiceDate))) {
     const use = Math.min(left, computeDoc(doc).balanceAmount); if (use <= 0) continue;
@@ -178,7 +180,7 @@ function payments(d: DemoDb, method: string, rest: string[], q: Query, body: Row
 const parties = (d: DemoDb, method: string, id: string | undefined, q: Query, body: Row, kind: "customer" | "vendor"): unknown => {
   const rows: Row[] = d[`${kind}s`]; const What = kind === "customer" ? "Customer" : "Vendor"; const docs: Row[] = kind === "customer" ? d.sales : d.purchases;
   const out = (p: Row): Row => { const mine = live(docs).filter((x) => x[`${kind}Id`] === p.id).map((x) => ({ date: x.invoiceDate as string, c: computeDoc(x) })).sort((a, b) => a.date.localeCompare(b.date)); const last = mine[mine.length - 1]; const total = sum(mine, (m) => m.c.totalAmount); return { ...p, numberOfPurchases: mine.length, totalPurchaseAmount: total, lastPurchaseAmount: last?.c.totalAmount || 0, lastPurchaseDate: last?.date || null, noOfPurchases: mine.length, totalPurAmount: total, pendingAmount: sum(mine, (m) => m.c.balanceAmount), createdOn: p.createdAt }; };
-  if (method === "GET" && !id) return listOrPage(sortRows(rows.filter((p) => matches(q.search, p[`${kind}Name`], p[`${kind}Code`], p.phoneNumber, p.contactNumber, p.city) && (!q.isActive || String(p.isActive) === q.isActive)), q, "createdAt").map(out), q);
+  if (method === "GET" && !id) return listOrPage(sortRows(rows.filter((p) => matches(q.search, p[`${kind}Name`], p[`${kind}Code`], p.phoneNumber, p.phoneNumber2, p.contactNumber, p.city) && (!q.isActive || String(p.isActive) === q.isActive)), q, "createdAt").map(out), q);
   if (method === "GET") { const p = out(find(rows, id!, What)); return kind === "vendor" ? { ...p, vendorDetails: p } : p; }
   if (method === "POST") { if (!body[`${kind}Name`]) throw new HttpError(400, `${What} name is required`); const code = body[`${kind}Code`] || serial(rows, `${kind}Code`, kind === "customer" ? "CUS" : "VEN"); if (rows.some((r) => r[`${kind}Code`] === code)) throw new HttpError(409, `${What} code already exists`); const p = create(d, kind.slice(0, 3), { ...body, [`${kind}Code`]: code }); rows.push(p); return out(p); }
   if (method === "PUT") return out(touch(find(rows, id!, What), body));
@@ -365,14 +367,31 @@ function route(d: DemoDb, method: string, p: string[], q: Query, body: Row): unk
       return NO_ROUTE;
     case "payments":
       if (b === "payment-in" || b === "payment-out") return payments(d, method, p.slice(2), q, body, b === "payment-in");
-      if (b === "bank-accounts") { if (method === "GET") return d.bankAccounts; const x = create(d, "bank", { ...body, currentBalance: num(body.openingBalance) }); d.bankAccounts.push(x); return x; }
+      if (b === "bank-accounts") { if (method === "GET") return d.bankAccounts; const x = create(d, "bank", { ...body, currentBalance: num(body.openingBalance) }); d.bankAccounts.push(x); if (num(x.openingBalance)) d.openingBalances.push(create(d, "opb", { accountId: x.id, date: localDate(new Date()), amount: num(x.openingBalance) })); return x; }
       return NO_ROUTE;
     case "balance-sheet": {
       const rows: Row[] = d.sheetEntries;
       if (method === "GET") return paged(rows, q); if (method === "POST") { const x = create(d, "bse", { ...body, amount: num(body.amount) }); rows.push(x); return x; }
       return method === "PUT" ? touch(find(rows, c, "Entry"), body) : remove(rows, c, "Entry");
     }
-    case "reports": return b === "balance-sheet" ? balanceSheet(d, q) : businessReport(d, b, q) ?? NO_ROUTE;
+    case "reports":
+      if (b === "day-book" && c === "accounts") {
+        const day = (method === "GET" ? q.startDate : body.date) || localDate(new Date());
+        // One opening balance per account; zero removes it
+        if (method !== "GET") for (const o of (body.balances || []) as Row[]) {
+          d.openingBalances = (d.openingBalances as Row[]).filter((x) => x.accountId !== o.accountId);
+          if (num(o.amount)) d.openingBalances.push(create(d, "opb", { accountId: o.accountId, date: day, amount: num(o.amount) }));
+        }
+        return accountOpenings(d, day);
+      }
+      if (b === "day-book" && c === "transfers") {
+        const rows: Row[] = d.transfers;
+        if (method === "DELETE") return remove(rows, e, "Transfer");
+        if (num(body.amount) <= 0) throw new HttpError(400, "Enter an amount");
+        if (!body.fromAccountId || !body.toAccountId || body.fromAccountId === body.toAccountId) throw new HttpError(400, "Choose two different accounts");
+        const x = create(d, "trf", { ...body, amount: num(body.amount), number: serial(rows, "number", "TRF"), time: stamp(body.date) }); rows.push(x); return x;
+      }
+      return b === "balance-sheet" ? balanceSheet(d, q) : businessReport(d, b, q) ?? NO_ROUTE;
     case "settings":
       if (method !== "GET") {
         const flat = b === "all" ? Object.assign({}, ...Object.values(body).filter((v) => v && typeof v === "object" && !Array.isArray(v))) : body;

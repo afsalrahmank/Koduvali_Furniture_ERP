@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Phone, Bell, LogOut, User, Store, PlusCircle, Plus, ShoppingBag, BookOpen, Users, Truck } from 'lucide-react';
+import { Phone, Bell, LogOut, User, Store, PlusCircle, Plus, Wallet, ShoppingBag, BookOpen, Users, Truck } from 'lucide-react';
 import PartyLedgerPicker from './PartyLedgerPicker';
 import MobileAppBar from './MobileAppBar';
 import { useRouter } from 'next/navigation';
@@ -35,7 +35,7 @@ const DashboardHeader = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [ledgerPicker, setLedgerPicker] = useState<'customer' | 'vendor' | null>(null);
   const [greeting, setGreeting] = useState(getTimeBasedGreeting());
-  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal } = usePaymentModal();
+  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal, openAddExpenseModal } = usePaymentModal();
   const { user, store, logout: handleLogout } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
@@ -300,6 +300,45 @@ const DashboardHeader = () => {
                       }}
                     >
                       Add Service
+                    </span>
+                  </button>
+
+                  {/* Add Expense */}
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsDropdownOpen(false);
+                      setTimeout(() => {
+                        openAddExpenseModal();
+                      }, 10);
+                    }}
+                    className="flex items-center gap-3 rounded-lg transition-all duration-200"
+                    style={{
+                      padding: '12px 8px 12px 16px',
+                      background: 'transparent'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'rgba(79, 70, 229, 0.1)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                  >
+                    <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                      <Wallet className="w-5 h-5 text-[#171717]" />
+                    </div>
+                    <span
+                      className="text-[#64748B] flex-1 text-left"
+                      style={{
+                        fontFamily: 'Inter',
+                        fontWeight: 500,
+                        fontSize: '14px',
+                        lineHeight: '20px',
+                        letterSpacing: '0.01em'
+                      }}
+                    >
+                      Add Expense
                     </span>
                   </button>
                 </div>

@@ -22,6 +22,22 @@ export interface DayBookReportSummary {
   balance: number;
 }
 
+export interface DayBookSplit {
+  accountId: string;
+  in: number;
+  out: number;
+}
+
+/** Cash or one bank account, with its balance at the start of a day */
+export interface DayBookAccount {
+  id: string;
+  name: string;
+  opening: number;
+  /** The opening balance typed for this account and its "as on" date */
+  typedAmount: number;
+  typedDate: string;
+}
+
 export interface DayBookReportRow {
   name: string;
   invoiceNumber: string;
@@ -31,6 +47,10 @@ export interface DayBookReportRow {
   moneyOut: number;
   dateTime: string;
   paymentMethods?: string[];
+  /** Only on money moved between accounts */
+  id?: string;
+  /** How the money divides between cash and each bank account */
+  splits?: DayBookSplit[];
 }
 
 export interface DayBookReportResponse {
@@ -131,3 +151,31 @@ export async function getFilterTypes(): Promise<FilterTypesResponse> {
     throw error;
   }
 }
+
+/** Accounts with their opening balance on a day, or null when the API has no such list. */
+export async function getDayBookAccounts(startDate: string): Promise<DayBookAccount[] | null> {
+  const res = await authenticatedFetch(`${API_BASE_URL}/reports/day-book/accounts?startDate=${startDate}`, { method: 'GET' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Could not load the cash and bank accounts');
+  return res.json();
+}
+
+async function send(path: string, method: 'POST' | 'DELETE', failed: string, body?: unknown): Promise<void> {
+  const res = await authenticatedFetch(`${API_BASE_URL}/reports/day-book/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.message || failed);
+  }
+}
+
+export const saveOpeningBalances = (date: string, balances: { accountId: string; amount: number }[]) =>
+  send('accounts', 'POST', 'Could not save the opening balance', { date, balances });
+
+export const moveMoney = (body: { fromAccountId: string; toAccountId: string; amount: number; date: string; note?: string }) =>
+  send('transfers', 'POST', 'Could not move the money', body);
+
+export const deleteTransfer = (id: string) => send(`transfers/${id}`, 'DELETE', 'Could not remove the entry');

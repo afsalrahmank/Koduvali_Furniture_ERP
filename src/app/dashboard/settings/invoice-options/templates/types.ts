@@ -61,6 +61,7 @@ export interface InvoiceTemplateProps {
   customerAddress?: string;
   customerPhone?: string;
   customerGstin?: string;
+  vehicleNumber?: string;
   shippingAddress?: string;
   shippingCity?: string;
   shippingState?: string;

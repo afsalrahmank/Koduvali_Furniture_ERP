@@ -11,6 +11,9 @@ export interface SaleInvoiceRequest {
   customerCode: string;
   customerName?: string;
   customerPhone?: string;
+  billType?: "b2b" | "b2c";
+  customerGstin?: string;
+  vehicleNumber?: string;
   reference?: string;
   invoiceDate: string;
   salesmanId?: string;

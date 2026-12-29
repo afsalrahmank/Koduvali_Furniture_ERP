@@ -11,6 +11,7 @@ export interface SalesReportParams {
   customer?: string;
   paymentMethod?: string;
   transactionType?: string;
+  billType?: string;
   status?: string;
   search?: string;
   page?: number;
@@ -27,6 +28,7 @@ export interface SalesReportSummary {
   card: { count: number; amount: number };
   upi: { count: number; amount: number };
   check: { count: number; amount: number };
+  billTypes?: Record<'b2b' | 'b2c', { count: number; taxable: number; tax: number; total: number }>;
 }
 
 export interface SalesReportRow {
@@ -36,6 +38,8 @@ export interface SalesReportRow {
   customerPhone: string;
   customerGstin?: string;
   customerState?: string;
+  billType?: 'b2b' | 'b2c';
+  vehicleNumber?: string;
   transaction: 'sales' | 'sales_invoice' | 'sales_return' | 'customer_credit_note' | string;
   paymentType: string;
   amount: number;

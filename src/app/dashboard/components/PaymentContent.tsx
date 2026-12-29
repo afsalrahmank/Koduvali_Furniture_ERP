@@ -3,36 +3,34 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   getCustomers,
-  createCustomer,
   Customer,
 } from "../customers/services/customerApi";
 import {
   fetchVendors,
-  createVendor,
   VendorApiItem,
 } from "../vendors/services/vendorApi";
-import { Link, Trash2, Search } from "lucide-react";
+import { Link, Printer, Search } from "lucide-react";
 import { useAuthContext } from "@/context/AuthContext";
 import { authenticatedFetch } from "@/lib/auth";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "";
 const getApiUrl = (path: string) => `${API_BASE_URL}/${path.replace(/^\/+/, "")}`;
 
-import { fetchSalesInvoices } from "../sale/invoice/services/salesInvoiceApi";
 
-import type { SaleInvoiceApiResponse } from "../sale/new/services/saleInvoiceApi";
-import {
-  fetchPurchaseInvoices,
-  PurchaseInvoiceApiResponse,
-} from "../purchase/invoice/services/purchaseInvoiceApi";
 import {
   createPaymentIn,
   createPaymentOut,
   updatePaymentIn,
   updatePaymentOut,
+  getPaymentInById,
+  getPaymentOutById,
   PaymentInRecord,
 } from "../customers/services/paymentApi";
 import { useSettingsContext } from "../settings/context/SettingsContext";
+import BankAccountSelector from "@/components/BankAccountSelector";
+import { QuickPartyModal } from "./QuickPartyModal";
+import { printPaymentReceipt } from "../utils/printPaymentReceipt";
+import { DEMO_MODE } from "@/lib/demo/config";
 import { CustomDateInput } from "@/components/CustomDateInput";
 
 interface PaymentContentProps {
@@ -55,7 +53,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   onSave,
 }) => {
   const { isInitialized } = useAuthContext();
-  const { paymentMethodSettings } = useSettingsContext();
+  const { paymentMethodSettings, printSettings } = useSettingsContext();
 
   const formatLocalDate = (date: Date): string => {
     const year = date.getFullYear();
@@ -335,13 +333,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     (Customer | VendorApiItem)[]
   >([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [showInvoiceSelection, setShowInvoiceSelection] = useState(false);
-
-  const [invoices, setInvoices] = useState<
-    (SaleInvoiceApiResponse | PurchaseInvoiceApiResponse)[]
-  >([]);
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [selectedPartyId, setSelectedPartyId] = useState<string | null>(null);
   const [linkedInvoice, setInvoice] = useState<{
     id: string;
@@ -350,6 +341,9 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [showNewParty, setShowNewParty] = useState(false);
+  const [bankAccountId, setBankAccountId] = useState("");
+  const [isAdvance, setIsAdvance] = useState(false);
 
   // Snackbar State
   const [snackbar, setSnackbar] = useState({
@@ -465,6 +459,9 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         upiId: initialData.upiId || "",
       });
 
+      setIsAdvance(!!initialData.isAdvance);
+      setBankAccountId(initialData.paymentBreakdown?.find((p) => p.bankAccountId)?.bankAccountId || "");
+
       if (initialData.customerId) {
         setSelectedPartyId(initialData.customerId);
         setPartyType("CUSTOMER");
@@ -524,7 +521,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     if (!query) {
       setSearchResults([]);
       setShowSuggestions(false);
-      setHasSearched(false);
       return;
     }
 
@@ -544,7 +540,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         }
         setSearchResults(results);
         setShowSuggestions(true);
-        setHasSearched(true);
       } catch (error) {
         console.error("Search failed:", error);
       }
@@ -593,12 +588,23 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   };
 
   const isPaymentIn = paymentType === "IN";
+  // Refunds always stay on account, so only ordinary payments have the choice
+  const canBeAdvance = isPaymentIn ? partyType === "CUSTOMER" : partyType === "VENDOR";
   const nameLabel = isPaymentIn ? "Sender Name" : "Receiver Name";
   const mobileLabel = isPaymentIn ? "Sender Mobile" : "Receiver Mobile";
   const amountLabel = isPaymentIn ? "Amount Received" : "Amount Paid";
 
-  const handleSavePayment = async () => {
-    console.log('Save Details button clicked');
+  const printReceipt = async (id: string) => {
+    try {
+      const payment = paymentType === "IN" ? await getPaymentInById(id) : await getPaymentOutById(id);
+      await printPaymentReceipt(payment, paymentType, printSettings);
+    } catch (err) {
+      console.error("Receipt print failed:", err);
+      showSnackbar("The payment is saved, but the receipt could not be printed", "error");
+    }
+  };
+
+  const handleSavePayment = async (printAfter = false) => {
     try {
       setIsSaving(true);
 
@@ -645,6 +651,24 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         return lower as "upi" | "card" | "cash" | "check";
       };
 
+      const method = mapPaymentMethod(formData.paymentMethod);
+      // Keeps the chosen bank with the payment, so the day book can show it
+      const bankPart = method !== "cash" && bankAccountId
+        ? {
+          paymentBreakdown: [{
+            method,
+            amount: finalAmount,
+            bankAccountId,
+            ...(method === "check"
+              ? { checkNumber: formData.chequeRefNo || undefined }
+              : { transactionId: formData.transactionId || undefined }),
+          }],
+        }
+        : {};
+
+      // The live API does not know this field yet
+      const advancePart = DEMO_MODE && canBeAdvance ? { isAdvance } : {};
+
       if (paymentType === "IN") {
         const paymentData = partyType === "CUSTOMER"
           ? {
@@ -661,6 +685,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             givenBy: formData.senderName,
             givenByPhone: formData.senderMobile,
             remarks: formData.description,
+            ...bankPart,
+            ...advancePart,
             ...(formData.paymentMethod === "UPI" && {
               transactionId: formData.transactionId,
               upiId: formData.transactionId, // Same as transaction ID
@@ -683,6 +709,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             givenBy: formData.senderName,
             givenByPhone: formData.senderMobile,
             remarks: formData.description,
+            ...bankPart,
+            ...advancePart,
             ...(formData.paymentMethod === "UPI" && {
               transactionId: formData.transactionId,
               upiId: formData.transactionId, // Same as transaction ID
@@ -704,6 +732,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           response = await createPaymentIn(paymentData);
           console.log("Payment-in saved successfully:", response);
         }
+        if (printAfter) await printReceipt(String(response.id ?? paymentId));
       } else {
         const paymentData = partyType === "CUSTOMER"
           ? {
@@ -719,6 +748,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             givenBy: formData.senderName,
             givenByPhone: formData.senderMobile,
             remarks: formData.description,
+            ...bankPart,
+            ...advancePart,
             ...(formData.paymentMethod === "UPI" && {
               transactionId: formData.transactionId,
               upiId: formData.transactionId,
@@ -746,6 +777,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             givenBy: formData.senderName,
             givenByPhone: formData.senderMobile,
             remarks: formData.description,
+            ...bankPart,
+            ...advancePart,
             ...(formData.paymentMethod === "UPI" && {
               transactionId: formData.transactionId,
               upiId: formData.transactionId,
@@ -767,6 +800,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           response = await createPaymentOut(paymentData);
           console.log("Payment Out creation response:", response);
         }
+        if (printAfter) await printReceipt(String(response.id ?? paymentId));
         showSnackbar("Payment saved successfully!", "success");
         setTimeout(() => {
           if (editMode && onSave) {
@@ -791,7 +825,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             setSelectedPartyId(null);
             setInvoice(null);
             setSearchResults([]);
-            setHasSearched(false);
             const resetNow = new Date();
             setPaymentDate(formatLocalDate(resetNow));
             setPaymentTime(formatLocalTime(resetNow));
@@ -829,7 +862,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           setSelectedPartyId(null);
           setInvoice(null);
           setSearchResults([]);
-          setHasSearched(false);
           const resetNow = new Date();
           setPaymentDate(formatLocalDate(resetNow));
           setPaymentTime(formatLocalTime(resetNow));
@@ -843,78 +875,6 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         error instanceof Error ? error.message : "Failed to save payment";
       showSnackbar(errorMessage, "error");
       setIsSaving(false);
-    }
-  };
-
-  const handleLinkPaymentClick = async () => {
-    if (!selectedPartyId) {
-      // Validate that a party has been properly selected (by UUID)
-      showSnackbar("Please select a party first", "error");
-      return;
-    }
-
-    // Only implemented for Customers for now
-    if (paymentType === "IN") {
-      try {
-        setLoadingInvoices(true);
-
-        // Ensure we have a valid UUID. If the user typed manually or selected a code,
-        // we heavily rely on the handleSelectParty logic to have stored the UUID.
-        // If formData.partyId is present but selectedPartyId is null, it means manual entry or mismatch.
-        // For now, if we don't have selectedPartyId, we could try to search or just use formData.partyId
-        // IF it happens to be a UUID (unlikely for "12345").
-        // But the robust fix is using the stored ID.
-
-        const targetId = selectedPartyId; // Use the stored UUID
-
-        const response = await fetchSalesInvoices({
-          customerId: targetId,
-          status: "confirmed",
-          paymentStatus: "unpaid",
-        });
-
-        setInvoices(response.data);
-        setShowInvoiceSelection(true);
-      } catch (error) {
-        console.error("Failed to fetch invoices:", error);
-        alert("Failed to fetch invoices. Please try again.");
-      } finally {
-        setLoadingInvoices(false);
-      }
-    } else if (paymentType === "OUT") {
-      try {
-        setLoadingInvoices(true);
-        const targetId = selectedPartyId || formData.partyId;
-
-        const response = await fetchPurchaseInvoices({
-          vendorId: targetId,
-          status: "confirmed",
-          paymentStatus: "unpaid",
-        });
-
-        // The purchase invoice API returns PurchaseInvoiceApiResponseWithPagination
-        // which has a 'data' property that is PurchaseInvoiceApiResponse[] or checks for array.
-        // Assuming the structure matches our improved fetchSalesInvoices or similar.
-        // Let's check fetchPurchaseInvoices return type. It returns PurchaseInvoiceApiResponseWithPagination
-        // or just data array if not paginated? The file I viewed had mixed return types logic.
-        // But the interface says { data: PurchaseInvoiceApiResponse[], pagination: ... }
-        // Let's assume response.data is the array.
-
-        // Wait, fetchPurchaseInvoices in the viewed file handles both but returns data | { data: ... } logic?
-        // Let's look at line 265 of purchaseInvoiceApi.ts. It returns `data`.
-        // And `data` comes from response.json().
-        // If data is array (line 251), it returns { data, pagination }.
-        // If data is paginated object, it returns data.
-        // So response.data should be the array.
-
-        setInvoices(Array.isArray(response.data) ? response.data : []);
-        setShowInvoiceSelection(true);
-      } catch (error) {
-        console.error("Failed to fetch vendor invoices:", error);
-        alert("Failed to fetch invoices. Please try again.");
-      } finally {
-        setLoadingInvoices(false);
-      }
     }
   };
 
@@ -1170,7 +1130,10 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   value={formData.partyName}
                   disabled={fieldsDisabled}
                   onChange={(e) => {
-                    setFormData({ ...formData, partyName: e.target.value });
+                    // A changed name is no longer the party picked before
+                    setFormData({ ...formData, partyName: e.target.value, partyId: "" });
+                    setSelectedPartyId(null);
+                    setInvoice(null);
                     if (paymentType === "IN" || paymentType === "OUT")
                       handleSearch(e.target.value);
                   }}
@@ -1195,123 +1158,16 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   }}
                 />
               </div>
-              {!fieldsDisabled && hasSearched && searchResults.length === 0 && (
+              {!fieldsDisabled && !selectedPartyId && (
                 <button
-                  onClick={async () => {
-                    try {
-                      setIsSaving(true);
-                      if (partyType === "CUSTOMER") {
-                        const newCustomer = await createCustomer({
-                          customerCode: "CUST001",
-                          customerName: formData.partyName || "John Doe",
-                          phoneNumber: "+911234567890",
-                          email: "john.doe@example.com",
-                          address: "123 Main Street",
-                          city: "Mumbai",
-                          state: "Maharashtra",
-                          country: "India",
-                          pinCode: "400001",
-                          categories: ["General", "Party wear"],
-                          types: ["general", "local"],
-                          openingBalanceAmount: 0,
-                          openingBalanceType: "credit",
-                          openingBalanceDate: "2024-01-01",
-                          openingBalanceNote: "Previous year balance",
-                          accountNumber: "1234567890",
-                          bankName: "State Bank of India",
-                          branch: "Mumbai Main Branch",
-                          ifscCode: "SBIN0001234",
-                          upiId: "john.doe@paytm",
-                          accountPhoneNumber: "+911234567890",
-                          isActive: true,
-                        });
-
-                        handleSelectParty(newCustomer);
-                        setFormData((prev) => ({ ...prev, senderMobile: "" }));
-                        showSnackbar(
-                          "Customer created successfully",
-                          "success"
-                        );
-                      } else {
-                        const uid = Math.floor(1000 + Math.random() * 9000);
-                        const newVendor = await createVendor({
-                          vendorCode: `VEND${uid}`,
-                          vendorName:
-                            formData.partyName || "ABC Textiles Pvt Ltd",
-                          contactNumber: "+919876543210",
-                          email: "contact@abctextiles.com",
-                          gstin: "33ABCDE1234F1Z5",
-                          tradeName: "ABC Fabrics",
-                          address: "123 Textile Street, Industrial Area",
-                          buildingNumber: "B-15",
-                          place: "Industrial Area",
-                          street: "Textile Street",
-                          city: "Chennai",
-                          state: "Tamil Nadu",
-                          country: "India",
-                          pinCode: "600001",
-                          contactPerson1Name: "John Doe",
-                          contactPerson1Phone: "+919876543211",
-                          contactPerson2Name: "Jane Smith",
-                          contactPerson2Phone: "+919876543212",
-                          contactPerson3Name: "Mike Johnson",
-                          contactPerson3Phone: "+919876543213",
-                          departments: ["G", "DG", "GD"],
-                          categories: ["Party wear", "Silk wear", "General"],
-                          types: ["general", "local", "type1"],
-                          openingBalanceAmount: 50000,
-                          openingBalanceType: "credit",
-                          openingBalanceDate: "2024-01-01T00:00:00.000Z",
-                          openingBalanceNote:
-                            "Initial balance from previous system",
-                          agentName: "Sales Agent Name",
-                          agentPhone1: "+919876543214",
-                          agentPhone2: "+919876543215",
-                          area: "North Chennai",
-                          accountNumber: "1234567890",
-                          bankName: "State Bank of India",
-                          branch: "Chennai Main Branch",
-                          ifscCode: "SBIN0001234",
-                          upiId: "abc@paytm",
-                          accountPhoneNumber: "+919876543216",
-                          isActive: true,
-                        });
-
-                        handleSelectParty(newVendor);
-                        setFormData((prev) => ({ ...prev, senderMobile: "" }));
-                        showSnackbar("Vendor created successfully", "success");
-                      }
-                      setHasSearched(false);
-                    } catch (error) {
-                      console.error("Failed to create customer:", error);
-                      showSnackbar(
-                        error instanceof Error
-                          ? error.message
-                          : "Failed to create customer",
-                        "error"
-                      );
-                    } finally {
-                      setIsSaving(false);
-                    }
+                  type="button"
+                  onClick={() => {
+                    setShowSuggestions(false);
+                    setShowNewParty(true);
                   }}
-                  disabled={isSaving}
-                  style={{
-                    padding: "10px 32px",
-                    height: "48px",
-                    background: "#4F46E5",
-                    borderRadius: "27px",
-                    fontFamily: "DM Sans",
-                    fontWeight: 600,
-                    fontSize: "16px",
-                    lineHeight: "20px",
-                    color: "#F6F7FB",
-                    border: "none",
-                    cursor: "pointer",
-                    marginLeft: "20px",
-                    opacity: isSaving ? 0.7 : 1,
-                  }}
+                  className="ml-3 h-12 whitespace-nowrap rounded-xl bg-[#EEF2FF] px-4 text-sm font-semibold text-[#4F46E5] hover:bg-[#E0E7FF]"
                 >
-                  {isSaving ? "Adding..." : "Add"}
+                  + New {partyType === "CUSTOMER" ? "customer" : "vendor"}
                 </button>
               )}
             </div>
@@ -1554,6 +1410,15 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
 
             {/* Conditional Fields */}
             <div className="flex-1">
+              {formData.paymentMethod !== "Cash" && (
+                <BankAccountSelector
+                  value={bankAccountId}
+                  onChange={setBankAccountId}
+                  label={isPaymentIn ? "Received in bank" : "Paid from bank"}
+                  placeholder="Main account"
+                  disabled={fieldsDisabled}
+                />
+              )}
               {formData.paymentMethod === "UPI" && (
                 <div
                   style={{
@@ -1829,10 +1694,10 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  Description
+                  Purpose
                 </label>
                 <textarea
-                  placeholder="Enter Description (If any)"
+                  placeholder="e.g. Advance for sofa set (printed on the receipt)"
                   value={formData.description}
                   disabled={fieldsDisabled}
                   onChange={(e) =>
@@ -2070,6 +1935,27 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             </div>
           </div>
 
+          {DEMO_MODE && canBeAdvance && !linkedInvoice && (
+            <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
+              <span className="mr-1 font-semibold text-[#1E293B]">Use this payment for</span>
+              {([[false, "Old dues"], [true, "Advance"]] as const).map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={isAdvance === value}
+                  disabled={fieldsDisabled}
+                  onClick={() => setIsAdvance(value)}
+                  className={`h-9 rounded-full border px-4 font-semibold ${isAdvance === value ? "border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]" : "border-[#E2E8F0] text-[#334155]"}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <span className="text-[#64748B]">
+                {isAdvance ? "Kept separately as an advance." : "Clears the oldest unpaid bills first."}
+              </span>
+            </div>
+          )}
+
           {/* Footer Buttons */}
           <div className="flex justify-between items-center">
             {linkedInvoice ? (
@@ -2097,54 +1983,9 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                     Linked with {linkedInvoice.number}
                   </span>
                 </div>
-                {!viewMode && (
-                  <button
-                    onClick={() => {
-                      setInvoice(null);
-                    }}
-                    className="p-2 hover:bg-red-50 rounded-full transition-colors"
-                  >
-                    <Trash2 size={20} color="#4F46E5" />
-                  </button>
-                )}
               </div>
-            ) : !viewMode ? (
-              <button
-                onClick={handleLinkPaymentClick}
-                disabled={loadingInvoices}
-                style={{
-                  width: "165px",
-                  height: "40px",
-                  background: "#10B981",
-                  borderRadius: "27px",
-                  padding: "10px 32px",
-                  gap: "8px",
-                  margin: "0",
-                  border: "none",
-                  fontFamily: "DM Sans",
-                  fontWeight: 600,
-                  fontSize: "16px",
-                  lineHeight: "20px",
-                  color: "#F6F7FB",
-                  cursor: loadingInvoices ? "not-allowed" : "pointer",
-                  opacity: loadingInvoices ? 0.8 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {loadingInvoices ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Loading...
-                  </>
-                ) : (
-                  "Link Payment"
-                )}
-              </button>
             ) : null}
-            <div className="flex gap-4" style={{ marginLeft: viewMode && !linkedInvoice ? 'auto' : undefined }}>
+            <div className="flex gap-4" style={{ marginLeft: !linkedInvoice ? 'auto' : undefined }}>
               <button
                 onClick={onCancel}
                 style={{
@@ -2184,9 +2025,28 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   Edit
                 </button>
               )}
+              {viewMode && !editMode && paymentId && (
+                <button
+                  type="button"
+                  onClick={() => printReceipt(paymentId)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#4F46E5] px-6 py-2.5 font-semibold text-[#4F46E5] hover:bg-[#EEF2FF]"
+                >
+                  <Printer size={18} /> Print receipt
+                </button>
+              )}
               {(!viewMode || editMode) && (
                 <button
-                  onClick={handleSavePayment}
+                  type="button"
+                  onClick={() => handleSavePayment(true)}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#4F46E5] px-6 py-2.5 font-semibold text-[#4F46E5] hover:bg-[#EEF2FF] disabled:opacity-60"
+                >
+                  <Printer size={18} /> Save &amp; print
+                </button>
+              )}
+              {(!viewMode || editMode) && (
+                <button
+                  onClick={() => handleSavePayment()}
                   disabled={isSaving}
                   style={{
                     padding: "10px 32px",
@@ -2216,159 +2076,18 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         </>
       </div>
 
-      {/* Invoice Linking Modal */}
-      {showInvoiceSelection && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col p-8 m-4 shadow-2xl relative">
-            <div className="flex justify-between items-center mb-6">
-              <h2
-                className="text-2xl font-bold text-[#1E293B]"
-                style={{ fontFamily: "DM Sans" }}
-              >
-                Link Payment against Invoice
-              </h2>
-              <button
-                onClick={() => setShowInvoiceSelection(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-            </div>
+      <QuickPartyModal
+        isOpen={showNewParty}
+        kind={partyType}
+        initialName={formData.partyName}
+        onClose={() => setShowNewParty(false)}
+        onCreated={(party) => {
+          handleSelectParty(party);
+          setShowNewParty(false);
+          showSnackbar(`${partyType === "CUSTOMER" ? "Customer" : "Vendor"} added`, "success");
+        }}
+      />
 
-            <div className="overflow-auto flex-1">
-              {loadingInvoices ? (
-                <div className="flex flex-col justify-center items-center h-64 gap-3 text-gray-500">
-                  <div className="w-8 h-8 border-4 border-gray-200 border-t-[#4F46E5] rounded-full animate-spin"></div>
-                  <p>Loading invoices...</p>
-                </div>
-              ) : invoices.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-64 gap-2 text-gray-400">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="48"
-                    height="48"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="opacity-50"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="9" y1="15" x2="15" y2="15"></line>
-                  </svg>
-                  <p>No confirmed unpaid invoices found for this party.</p>
-                </div>
-              ) : (
-                <table
-                  className="w-full text-left"
-                  style={{ fontFamily: "DM Sans" }}
-                >
-                  <thead className="bg-gray-50 text-[#94A3B8] text-sm font-medium sticky top-0 z-10">
-                    <tr>
-                      <th className="py-3 px-4 rounded-tl-lg">Date & Time</th>
-                      <th className="py-3 px-4">Invoice #</th>
-                      <th className="py-3 px-4">Party Name</th>
-                      <th className="py-3 px-4 text-right">Total</th>
-                      <th className="py-3 px-4 text-right">Balance Due</th>
-                      <th className="py-3 px-4 text-center rounded-tr-lg">
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-[#1E293B] text-sm">
-                    {invoices.map((invoice) => {
-                      const isSaleInvoice = "customerName" in invoice;
-                      const partyName = isSaleInvoice
-                        ? (invoice as SaleInvoiceApiResponse).customerName
-                        : (invoice as PurchaseInvoiceApiResponse).vendor
-                          ?.vendorName || "Unknown Vendor";
-                      const invoiceNum = invoice.invoiceNumber;
-                      const totalAmt = invoice.totalAmount;
-                      const balAmt = invoice.balanceAmount;
-
-                      return (
-                        <tr
-                          key={invoice.id}
-                          className="border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors"
-                        >
-                          <td className="py-4 px-4 font-medium">
-                            {new Date(invoice.invoiceDate).toLocaleDateString(
-                              "en-GB",
-                              {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              }
-                            )}
-                            ,{" "}
-                            {invoice.invoiceTime
-                              ? new Date(
-                                invoice.invoiceTime
-                              ).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
-                              : "00:00"}
-                          </td>
-                          <td className="py-4 px-4 font-bold">{invoiceNum}</td>
-                          <td className="py-4 px-4 font-bold">{partyName}</td>
-                          <td className="py-4 px-4 font-bold text-right">
-                            ₹ {totalAmt}
-                          </td>
-                          <td className="py-4 px-4 font-bold text-right">
-                            Rs. {balAmt}
-                          </td>
-                          <td className="py-4 px-4 text-center">
-                            <button
-                              className="bg-[#4F46E5] text-white px-5 py-2 rounded-xl text-sm font-semibold hover:bg-[#be1238] transition-colors shadow-sm hover:shadow-md"
-                              onClick={() => {
-                                const amount =
-                                  typeof invoice.balanceAmount === "string"
-                                    ? parseFloat(invoice.balanceAmount)
-                                    : invoice.balanceAmount;
-                                setInvoice({
-                                  id: invoice.id,
-                                  number: invoice.invoiceNumber,
-                                  amount: amount,
-                                });
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  amountReceived: String(amount),
-                                }));
-                                setShowInvoiceSelection(false);
-                              }}
-                            >
-                              Link Invoice
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Toast Notification */}
       {snackbar.show && (
         <div
           className={`fixed top-6 right-6 z-[110] flex items-center gap-3 px-4 py-3 rounded-lg shadow-md transition-all duration-300 ${snackbar.type === "error"

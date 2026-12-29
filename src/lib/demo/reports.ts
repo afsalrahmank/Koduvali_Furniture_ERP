@@ -21,9 +21,43 @@ const calc = (rows: Row[]) => live(rows).map((d) => ({ ...d, c: computeDoc(d) })
 
 export interface Txn extends Row { dateTime: string; invoiceNumber: string; name: string; typeOf: string; total: number; moneyIn: number; moneyOut: number; balance: number }
 
+/** How a bill's money divides between cash and each bank account. */
+function splitsOf(db: DemoDb, d: Row, moneyIn: number, moneyOut: number): Row[] {
+  if (!moneyIn && !moneyOut) return [];
+  const banks = db.bankAccounts as Row[];
+  const main = banks.find((b) => b.id === db.settings.bankAccountId)?.id || banks[0]?.id || "cash";
+  const used = ((d.paymentBreakdown || []) as Row[]).filter((p) => num(p.amount));
+  const parts = used.length ? used : [{ method: d.paymentMethod || "cash", amount: 1 }];
+  const total = sum(parts, (p) => p.amount);
+  const out = new Map<string, Row>();
+  for (const p of parts) {
+    const id = /cash/i.test(p.method || "cash") ? "cash" : banks.some((b) => b.id === p.bankAccountId) ? p.bankAccountId : main;
+    const row = out.get(id) || { accountId: id, in: 0, out: 0 };
+    row.in = r2(row.in + (moneyIn * num(p.amount)) / total); row.out = r2(row.out + (moneyOut * num(p.amount)) / total);
+    out.set(id, row);
+  }
+  return [...out.values()];
+}
+
+/**
+ * Cash and each bank with its balance at the start of a day: the opening
+ * balance typed for it, plus everything since. `skip` leaves one out.
+ */
+export function accountOpenings(db: DemoDb, start: string, skip?: Row): { id: string; name: string; opening: number; typedAmount: number; typedDate: string }[] {
+  const txns = transactions(db);
+  const accounts: Row[] = [{ id: "cash", name: "Cash" }, ...(db.bankAccounts as Row[]).map((b) => ({ id: b.id, name: `${b.accountName} (${b.bankName})` }))];
+  return accounts.map((a) => {
+    const mine = (db.openingBalances as Row[]).find((o) => o !== skip && o.accountId === a.id);
+    const typed = mine && mine.date <= start ? mine : undefined;
+    const moved = sum(txns.filter((t) => { const day = dayOf(t.dateTime); return day < start && day >= (typed?.date || "0000"); }).flatMap((t) => t.splits as Row[]).filter((s) => s.accountId === a.id), (s) => s.in - s.out);
+    return { id: a.id, name: a.name, opening: r2(num(typed?.amount) + moved), typedAmount: num(mine?.amount), typedDate: mine?.date || "" };
+  });
+}
+
 function transactions(db: DemoDb): Txn[] {
+  const chargeCategory = (db.expenseCategories as Row[]).find((c) => /^bank charges$/i.test(c.categoryName))?.id || "";
   const row = (d: Row, typeOf: string, number: string, date: string, total: number, moneyIn: number, moneyOut: number, balance: number, name = partyName(db, d)): Txn => ({
-    dateTime: date, invoiceNumber: number, name, typeOf, total: r2(total), moneyIn: r2(moneyIn), moneyOut: r2(moneyOut), balance: r2(balance), paymentMethods: d.paymentMethods || [], methods: methodOf(d),
+    dateTime: date, invoiceNumber: number, name, typeOf, total: r2(total), moneyIn: r2(moneyIn), moneyOut: r2(moneyOut), balance: r2(balance), paymentMethods: d.paymentMethods || [], methods: methodOf(d), splits: splitsOf(db, d, moneyIn, moneyOut),
     party: d.vendorId ? "vendor" : d.customerId ? "customer" : "other",
   });
   return [
@@ -33,7 +67,12 @@ function transactions(db: DemoDb): Txn[] {
     ...calc(db.purchaseReturns).map((d) => row(d, "purchase_return", d.returnNumber, d.returnDate, d.c.totalAmount, d.c.paidAmount, 0, 0)),
     ...(db.paymentsIn as Row[]).map((d) => row(d, "payment_in", d.paymentNumber, d.paymentTime, num(d.amount), num(d.amount), 0, 0)),
     ...(db.paymentsOut as Row[]).map((d) => row(d, "payment_out", d.paymentNumber, d.paymentTime, num(d.amount), 0, num(d.amount), 0)),
-    ...(db.expenses as Row[]).map((d) => row(d, "expense", d.expenseNumber, d.expenseTime || d.expenseDate, num(d.amount), 0, num(d.paidAmount), num(d.amount) - num(d.paidAmount), d.recipientName || "Expense")),
+    ...(db.expenses as Row[]).map((d) => row(d, d.categoryId === chargeCategory ? "bank_charge" : "expense", d.expenseNumber, d.expenseTime || d.expenseDate, num(d.amount), 0, num(d.paidAmount), num(d.amount) - num(d.paidAmount), d.recipientName || "Expense")),
+    ...(db.transfers as Row[]).map((t) => {
+      const name = (id: string) => (id === "cash" ? "Cash" : (db.bankAccounts as Row[]).find((b) => b.id === id)?.accountName || "Bank");
+      return { ...row(t, "transfer", t.number, t.time, num(t.amount), 0, 0, 0, `${name(t.fromAccountId)} to ${name(t.toAccountId)}${t.note ? ` - ${t.note}` : ""}`), id: t.id,
+        splits: [{ accountId: t.fromAccountId, in: 0, out: num(t.amount) }, { accountId: t.toAccountId, in: num(t.amount), out: 0 }] };
+    }),
   ];
 }
 
@@ -46,19 +85,21 @@ export function dashboard(db: DemoDb, q: Query): Row {
   const sold = new Map<string, Row>();
   sales.flatMap((s) => s.c.items as Row[]).forEach((i) => {
     const t = sold.get(i.productId) || { productId: i.productId, itemName: i.itemName, barcode: i.barcode || "", totalQuantity: 0, totalSaleAmount: 0 };
-    t.totalQuantity += i.quantity; t.totalSaleAmount = r2(t.totalSaleAmount + i.totalAmount); sold.set(i.productId, t);
+    t.totalQuantity += i.quantity; t.totalSaleAmount = r2(t.totalSaleAmount + i.taxableAmount); sold.set(i.productId, t);
   });
-  // The home screen shows these as Gross Profit, Total Sales and Cost of Goods Sold
+  // The home screen shows these as Gross Profit, Total Sales and Cost of Goods Sold.
+  // Sales figures leave GST out; payments stay as the money actually received.
+  const net = sum(sales, (s) => s.c.totalAmount - s.c.taxAmount);
   const cost = sum(sales, (s) => sum(s.c.items as Row[], (i) => costOf(db, i)));
   return {
-    totalRevenue: r2(sum(sales, (s) => s.c.totalAmount - s.c.taxAmount) - cost), salesCost: sum(sales, (s) => s.c.totalAmount), purchaseCost: cost, numberOfSales: sales.length,
+    totalRevenue: r2(net - cost), salesCost: net, purchaseCost: cost, numberOfSales: sales.length,
     paymentStatus: { cash: d.cash.amount, check: d.check.amount, online: r2(d.upi.amount + d.card.amount) },
     stockStatus: {
       totalItems: products.length, lowStockItems: low.length, lowStockPercentage: r2((low.length / Math.max(1, products.length)) * 100),
       lowStockItemsList: low.map((p) => ({ productId: p.id, productName: p.itemName, currentStock: num(p.stock), minQty: num(p.minQty), reorderPoint: num(p.minQty) })),
     },
     topSellingItems: [...sold.values()].sort((a, b) => b.totalSaleAmount - a.totalSaleAmount).slice(0, 8).map((t) => ({ ...t, averageSalePrice: r2(t.totalSaleAmount / t.totalQuantity) })),
-    stockAmount: sum(products, (p) => Math.max(0, num(p.stock)) * num(p.purchasePrice)), stockSaleAmount: sum(products, (p) => Math.max(0, num(p.stock)) * num(p.salePrice)),
+    stockAmount: sum(products, (p) => Math.max(0, num(p.stock)) * num(p.purchasePrice)), stockSaleAmount: sum(products, (p) => (Math.max(0, num(p.stock)) * num(p.salePrice)) / (1 + num(p.gstRate) / 100)),
     period: range,
   };
 }
@@ -99,7 +140,9 @@ export function stockReview(db: DemoDb, q: Query): Row {
 export function creditReport(db: DemoDb, q: Query, kind: "customer" | "vendor"): Row {
   const range = rangeOf(q);
   const docs = calc(kind === "customer" ? db.sales : db.purchases).filter((d) => inRange(d.invoiceDate, range));
-  const spare = kind === "customer" ? calc(db.salesReturns).map((r) => ({ party: r.customerId, left: r.c.totalAmount - r.c.paidAmount - num(r.appliedAmount) })) : live(db.creditNotes).map((n) => ({ party: n.vendorId, left: num(n.totalAmount) - num(n.appliedAmount) }));
+  // Advances: money on account that is not yet used against a bill
+  const advances = (kind === "customer" ? db.paymentsIn : db.paymentsOut as Row[]).filter((p: Row) => p[`${kind}Id`]).map((p: Row) => ({ party: p[`${kind}Id`], left: num(p.amount) - sum((p.allocations || []) as Row[], (a) => a.allocatedAmount) }));
+  const spare = [...advances, ...(kind === "customer" ? calc(db.salesReturns).map((r) => ({ party: r.customerId, left: r.c.totalAmount - r.c.paidAmount - num(r.appliedAmount) })) : live(db.creditNotes).map((n) => ({ party: n.vendorId, left: num(n.totalAmount) - num(n.appliedAmount) })))];
   const total = kind === "customer" ? "totalSaleAmount" : "totalPurchaseAmount";
   const id = `${kind}Id`;
   const rows = (db[`${kind}s`] as Row[]).filter((p) => !q[id] || p.id === q[id]).map((p) => {
@@ -140,18 +183,21 @@ export function businessReport(db: DemoDb, name: string, q: Query): unknown {
     case "filter-types": return { types: [{ key: "general", displayName: "General" }] };
     case "sales": case "purchase": {
       const sale = name === "sales";
-      const rows = [
+      const every = [
         ...calc(sale ? db.sales : db.purchases).map((d) => ({ ...d, kind: sale ? "sales" : "purchase", number: d.invoiceNumber, date: d.invoiceDate }) as Row),
         ...calc(sale ? db.salesReturns : db.purchaseReturns).map((d) => ({ ...d, kind: `${name === "sales" ? "sales" : "purchase"}_return`, number: d.returnNumber, date: d.returnDate }) as Row),
       ].filter((d) => inRange(d.date, range) && wants(q.transactionType, d.kind) && hasMethod(d, q) && statusOk(d.c.paymentStatus) && (wants(q.customer || q.vendor, d.customerId || d.vendorId) || matches(q.customer || q.vendor, partyName(db, d))) && matches(q.search, d.number, partyName(db, d), d.customerPhone));
+      const typeOf = (d: Row) => d.billType || (d.customerGstin || (db.customers as Row[]).find((c) => c.id === d.customerId)?.gstin ? "b2b" : "b2c");
+      const part = (type: string) => { const list = every.filter((d) => !d.kind.endsWith("return") && typeOf(d) === type); return { count: list.length, taxable: sum(list, (d) => d.c.totalAmount - d.c.taxAmount), tax: sum(list, (d) => d.c.taxAmount), total: sum(list, (d) => d.c.totalAmount) }; };
+      const rows = every.filter((d) => !sale || wants(q.billType, typeOf(d)));
       const { data, meta } = paginate(sortRows(rows, { ...q, sortBy: q.sortBy === "dateTime" ? "date" : q.sortBy }, "date"), q);
       return {
-        ...cur, dashboard: payDash(rows.filter((r) => !r.kind.endsWith("return"))), pagination: meta,
+        ...cur, dashboard: { ...payDash(rows.filter((r) => !r.kind.endsWith("return"))), ...(sale ? { billTypes: { b2b: part("b2b"), b2c: part("b2c") } } : {}) }, pagination: meta,
         data: data.map((d) => {
           const party = (sale ? db.customers : db.vendors).find((x: Row) => x.id === (d.customerId || d.vendorId)) || {};
           const taxable = r2(d.c.totalAmount - d.c.taxAmount); const pct = taxable ? r2((d.c.taxAmount / taxable) * 100) : 0; const igst = d.gstType === "IGST";
           return {
-            dateTime: d.date, invoiceNumber: d.number, customerName: partyName(db, d), customerPhone: d.customerPhone || "", customerGstin: party.gstin || "", customerState: party.state || "", vendorName: partyName(db, d), vendorCode: d.vendorCode || "",
+            dateTime: d.date, invoiceNumber: d.number, customerName: partyName(db, d), customerPhone: d.customerPhone || "", ...(sale ? { billType: typeOf(d), vehicleNumber: d.vehicleNumber || "" } : {}), customerGstin: d.customerGstin || party.gstin || "", customerState: party.state || "", vendorName: partyName(db, d), vendorCode: d.vendorCode || "",
             transaction: d.kind, paymentType: methodOf(d), amount: d.c.totalAmount, balanceDue: d.kind.endsWith("return") ? 0 : d.c.balanceAmount, status: d.kind.endsWith("return") ? "paid" : d.c.paymentStatus, taxPercent: pct, taxAmount: d.c.taxAmount,
             cgstPercent: igst ? 0 : pct / 2, cgstAmount: d.c.cgstAmount, sgstPercent: igst ? 0 : pct / 2, sgstAmount: d.c.sgstAmount, igstPercent: igst ? pct : 0, igstAmount: d.c.igstAmount, taxableAmount: taxable,
           };
@@ -198,7 +244,7 @@ export function businessReport(db: DemoDb, name: string, q: Query): unknown {
     }
     case "day-book": case "all-transactions": {
       const all = name === "all-transactions";
-      const rows = transactions(db).map((t) => (all && t.typeOf === "purchase_invoice" ? { ...t, typeOf: "purchase" } : t)).map((t) => ({ ...t, receivePaid: r2(t.typeOf === "sales" || t.typeOf === "purchase" ? t.total - t.balance : t.moneyIn + t.moneyOut), status: t.balance <= 0.5 ? "paid" : t.balance < t.total ? "partial" : "unpaid", category: t.typeOf }) as Row)
+      const rows = transactions(db).filter((t) => !all || t.typeOf !== "transfer").map((t) => (!all ? t : t.typeOf === "purchase_invoice" ? { ...t, typeOf: "purchase" } : t.typeOf === "bank_charge" ? { ...t, typeOf: "expense" } : t)).map((t) => ({ ...t, receivePaid: r2(t.typeOf === "sales" || t.typeOf === "purchase" ? t.total - t.balance : t.moneyIn + t.moneyOut), status: t.balance <= 0.5 ? "paid" : t.balance < t.total ? "partial" : "unpaid", category: t.typeOf }) as Row)
         .filter((t) => inRange(t.dateTime, range) && matches(q.search, t.invoiceNumber, t.name) && (!q.partyType || t.party === q.partyType) && wants(q.category, t.typeOf) && wants(q.paymentStatus, t.status) && hasMethod({ paymentMethod: t.methods }, q));
       const { data, meta } = paginate(sortRows(rows, q, "dateTime"), q);
       const [moneyIn, moneyOut] = [sum(rows, (r) => r.moneyIn), sum(rows, (r) => r.moneyOut)];

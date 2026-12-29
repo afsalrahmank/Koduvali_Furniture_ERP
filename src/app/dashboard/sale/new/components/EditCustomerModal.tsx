@@ -1,5 +1,6 @@
 'use client';
 
+import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect } from 'react';
 import { updateCustomer } from '@/app/dashboard/customer/create/services/customerApi';
 import type { CreateCustomerRequest } from '@/app/dashboard/customer/create/types';
@@ -21,6 +22,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
 }) => {
     const [customerName, setCustomerName] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
+    const [phoneNumber2, setPhoneNumber2] = useState('');
     const [email, setEmail] = useState('');
 
     // Billing Address
@@ -49,6 +51,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
         if (isOpen && customer) {
             setCustomerName(customer.customerName || '');
             setPhoneNumber(customer.phoneNumber || '');
+            setPhoneNumber2(customer.phoneNumber2 || '');
             setEmail(customer.email || '');
             setAddress(customer.address || '');
             setCity(customer.city || '');
@@ -89,6 +92,11 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
             return;
         }
 
+        if (phoneNumber2 && phoneNumber2.length !== 10) {
+            setError('Second phone number must be exactly 10 digits');
+            return;
+        }
+
         if (email.trim()) {
             const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
             if (!emailRegex.test(email.trim())) {
@@ -103,6 +111,8 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
             const updateData: Partial<CreateCustomerRequest> = {
                 customerName: customerName.trim(),
                 phoneNumber: cleanPhone,
+                // The live API does not know this field yet
+                ...(DEMO_MODE && { phoneNumber2 }),
                 email: email.trim() || undefined,
                 address: address.trim() || undefined,
                 city: city.trim() || undefined,
@@ -179,7 +189,17 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                                     required
                                 />
                             </div>
-                            <div className="flex flex-col gap-1.5 sm:col-span-2">
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[#0F172A] text-[14px] font-semibold">Second Phone Number</label>
+                                <input
+                                    type="tel"
+                                    value={phoneNumber2}
+                                    onChange={(e) => setPhoneNumber2(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                                    placeholder="Optional"
+                                    className="h-11 rounded-[12px] bg-[rgba(217,217,217,0.16)] px-5 text-[15px] outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-opacity-20"
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
                                 <label className="text-[#0F172A] text-[14px] font-semibold">Email ID</label>
                                 <input
                                     type="email"

@@ -20,6 +20,7 @@ const initialFormState: CustomerFormState = {
   customerCode: '',
   customerName: '',
   phoneNumber: '',
+  phoneNumber2: '',
   email: '',
   gstin: '',
   tradeName: '',
@@ -185,6 +186,7 @@ export default function CreateCustomerPage() {
     };
 
     // Add optional fields only if they have values
+    if (data.phoneNumber2?.trim()) request.phoneNumber2 = data.phoneNumber2.trim();
     if (data.email?.trim()) request.email = data.email.trim();
     if (data.gstin?.trim()) request.gstin = data.gstin.trim();
     if (data.tradeName?.trim()) request.tradeName = data.tradeName.trim();
@@ -225,7 +227,7 @@ export default function CreateCustomerPage() {
   const handleSubmit = async () => {
     // Mark all fields as touched
     const allFields: (keyof CustomerFormState)[] = [
-      'customerId', 'customerName', 'phoneNumber', 'email', 'gstin',
+      'customerId', 'customerName', 'phoneNumber', 'phoneNumber2', 'email', 'gstin',
       'pinCode', 'ifscCode', 'upiId', 'openingBalanceAmount', 'accountNumber',
       'accountPhoneNumber', 'openingBalanceDate'
     ];
@@ -242,7 +244,7 @@ export default function CreateCustomerPage() {
 
       // Scroll to first error field
       const firstErrorField = Object.keys(errors)[0] as keyof CustomerFormState;
-      if (firstErrorField === 'customerId' || firstErrorField === 'customerName' || firstErrorField === 'phoneNumber' || firstErrorField === 'email' || firstErrorField === 'gstin') {
+      if (firstErrorField === 'customerId' || firstErrorField === 'customerName' || firstErrorField === 'phoneNumber' || firstErrorField === 'phoneNumber2' || firstErrorField === 'email' || firstErrorField === 'gstin') {
         // Scroll to main section
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }

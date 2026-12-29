@@ -7,6 +7,8 @@ export interface Customer {
   customerCode: string;
   customerName: string;
   phoneNumber: string;
+  phoneNumber2?: string;
+  gstin?: string;
   email?: string;
   address?: string;
   city?: string;

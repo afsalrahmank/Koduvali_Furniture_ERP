@@ -97,6 +97,12 @@ export default function TotalExpensesPage() {
         }
     }, [isInitialized, loadData]);
 
+    // Expenses added from the + menu
+    useEffect(() => {
+        window.addEventListener('kf:expense-added', loadData);
+        return () => window.removeEventListener('kf:expense-added', loadData);
+    }, [loadData]);
+
     const handleSuccess = () => {
         setIsExpenseModalOpen(false);
         setExpenseToEdit(null);

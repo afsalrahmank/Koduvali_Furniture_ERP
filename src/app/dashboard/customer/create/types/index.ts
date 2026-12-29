@@ -3,6 +3,7 @@ export type CustomerFormState = {
   customerCode: string;
   customerName: string;
   phoneNumber: string;
+  phoneNumber2: string;
   email: string;
   gstin: string;
   tradeName: string;
@@ -45,6 +46,7 @@ export type CreateCustomerRequest = {
   customerCode: string;
   customerName: string;
   phoneNumber: string;
+  phoneNumber2?: string;
   email?: string;
   gstin?: string;
   tradeName?: string;

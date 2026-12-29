@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
-type ModalType = 'IN' | 'OUT' | 'ADD_SERVICE' | null;
+type ModalType = 'IN' | 'OUT' | 'ADD_SERVICE' | 'ADD_EXPENSE' | null;
 
 interface PaymentModalContextType {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface PaymentModalContextType {
   openPaymentInModal: () => void;
   openPaymentOutModal: () => void;
   openAddServiceModal: () => void;
+  openAddExpenseModal: () => void;
   closeModal: () => void;
 }
 
@@ -34,6 +35,11 @@ export const PaymentModalProvider = ({ children }: { children: ReactNode }) => {
     setIsOpen(true);
   };
 
+  const openAddExpenseModal = () => {
+    setModalType('ADD_EXPENSE');
+    setIsOpen(true);
+  };
+
   const closeModal = () => {
     setIsOpen(false);
     setTimeout(() => setModalType(null), 300); // Delay clearing type for animation
@@ -47,6 +53,7 @@ export const PaymentModalProvider = ({ children }: { children: ReactNode }) => {
         openPaymentInModal,
         openPaymentOutModal,
         openAddServiceModal,
+        openAddExpenseModal,
         closeModal,
       }}
     >

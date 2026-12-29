@@ -3,14 +3,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   CalendarDays,
   Download,
   FileText,
+  Landmark,
   Loader2,
+  Pencil,
+  Plus,
   RefreshCw,
   Scale,
   Search,
+  Trash2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -18,7 +23,10 @@ import DashboardLayout from '@/app/dashboard/components/DashboardLayout';
 import DashboardHeader from '@/app/dashboard/components/DashboardHeader';
 import { useAuthContext } from '@/context/AuthContext';
 import { useAuth } from '@/hooks/useAuth';
-import { getDayBookReport, type DayBookReportRow } from './services/dayBookReportApi';
+import AddBankAccountModal from '@/app/dashboard/settings/general/components/AddBankAccountModal';
+import { BankChargeModal, MoveMoneyModal } from './components/MoneyModals';
+import { OpeningBalanceModal } from './components/OpeningBalanceModal';
+import { deleteTransfer, getDayBookAccounts, getDayBookReport, type DayBookAccount, type DayBookReportRow, type DayBookSplit } from './services/dayBookReportApi';
 import { generatePDF, generateXLS, type ExportData } from '../utils/exportUtils';
 
 // ─── Dates ─────────────────────────────────────────────────────────────────────
@@ -71,6 +79,8 @@ const TYPE_META: Record<string, { label: string; cls: string }> = {
   purchase_return: { label: 'Purchase return', cls: 'bg-sky-50 text-sky-700' },
   payment_in: { label: 'Payment in', cls: 'bg-teal-50 text-teal-700' },
   payment_out: { label: 'Payment out', cls: 'bg-rose-50 text-rose-700' },
+  bank_charge: { label: 'Bank charge', cls: 'bg-yellow-50 text-yellow-800' },
+  transfer: { label: 'Money moved', cls: 'bg-slate-100 text-slate-700' },
   expense: { label: 'Expense', cls: 'bg-amber-50 text-amber-700' },
 };
 const typeMeta = (t: string) =>
@@ -90,9 +100,11 @@ type Row = DayBookReportRow & {
   cashOut: number;
   bankIn: number;
   bankOut: number;
+  splits: DayBookSplit[];
 };
 
-type AccountFilter = 'all' | 'cash' | 'bank';
+/** 'all', 'bank' (every bank together) or one account's id */
+type AccountFilter = string;
 
 const rowKey = (r: DayBookReportRow) => `${r.typeOf}|${r.invoiceNumber}|${r.dateTime}`;
 
@@ -114,6 +126,8 @@ async function fetchBalance(end: string, paymentMethod?: string) {
   return res.summary.totalMoneyIn - res.summary.totalMoneyOut;
 }
 
+const TOOL = 'h-10 px-4 rounded-xl border border-[#E2E8F0] bg-white inline-flex items-center gap-2 text-sm font-semibold text-[#334155] hover:border-[#4F46E5] hover:text-[#4F46E5] disabled:opacity-50';
+
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function DayBookPage() {
@@ -128,6 +142,13 @@ export default function DayBookPage() {
 
   const [rows, setRows] = useState<Row[]>([]);
   const [opening, setOpening] = useState<{ total: number; cash: number } | null>(null);
+  const [accounts, setAccounts] = useState<DayBookAccount[]>([]);
+  // Only when the API keeps a list of accounts
+  const [canEditAccounts, setCanEditAccounts] = useState(false);
+  const [editOpening, setEditOpening] = useState(false);
+  const [addBank, setAddBank] = useState(false);
+  const [addCharge, setAddCharge] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -140,6 +161,24 @@ export default function DayBookPage() {
     setLoading(true);
     setError(null);
     try {
+      const list = await getDayBookAccounts(start);
+      if (list) {
+        const all = await fetchAllRows(start, end);
+        setRows(all.map((r) => {
+          const splits = r.splits ?? [];
+          // Moving money between own accounts is neither income nor spending
+          if (r.typeOf === 'transfer') return { ...r, key: rowKey(r), splits, cashIn: 0, cashOut: 0, bankIn: 0, bankOut: 0 };
+          const cash = splits.find((s) => s.accountId === 'cash');
+          const cashIn = cash?.in ?? 0;
+          const cashOut = cash?.out ?? 0;
+          return { ...r, key: rowKey(r), splits, cashIn, cashOut, bankIn: Math.max(0, r.moneyIn - cashIn), bankOut: Math.max(0, r.moneyOut - cashOut) };
+        }));
+        setAccounts(list);
+        setCanEditAccounts(true);
+        setOpening({ total: list.reduce((s, a) => s + a.opening, 0), cash: list.find((a) => a.id === 'cash')?.opening ?? 0 });
+        setVisible(100);
+        return;
+      }
       const before = iso(addDays(parseISO(start), -1));
       const [all, cashRows, openTotal, openCash] = await Promise.all([
         fetchAllRows(start, end),
@@ -154,15 +193,13 @@ export default function DayBookPage() {
         const c = cashByKey.get(rowKey(r));
         const cashIn = c?.moneyIn ?? 0;
         const cashOut = c?.moneyOut ?? 0;
-        return {
-          ...r,
-          key: rowKey(r),
-          cashIn,
-          cashOut,
-          bankIn: Math.max(0, r.moneyIn - cashIn),
-          bankOut: Math.max(0, r.moneyOut - cashOut),
-        };
+        const bankIn = Math.max(0, r.moneyIn - cashIn);
+        const bankOut = Math.max(0, r.moneyOut - cashOut);
+        const splits = [{ accountId: 'cash', in: cashIn, out: cashOut }, { accountId: 'other', in: bankIn, out: bankOut }].filter((s) => s.in || s.out);
+        return { ...r, key: rowKey(r), cashIn, cashOut, bankIn, bankOut, splits };
       }));
+      setAccounts([['cash', 'Cash', openCash] as const, ['other', 'Bank & UPI', openTotal - openCash] as const].map(([id, name, opening]) => ({ id, name, opening, typedAmount: 0, typedDate: '' })));
+      setCanEditAccounts(false);
       setOpening({ total: openTotal, cash: openCash });
       setVisible(100);
     } catch (e) {
@@ -177,6 +214,16 @@ export default function DayBookPage() {
     load();
   }, [isInitialized, load]);
 
+  const removeTransfer = async (id: string) => {
+    if (!window.confirm('Remove this money movement?')) return;
+    try {
+      await deleteTransfer(id);
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not remove the entry');
+    }
+  };
+
   // ── Totals for the period (unfiltered) ──
   const totals = useMemo(() => {
     const t = { in: 0, out: 0, cashIn: 0, cashOut: 0, bankIn: 0, bankOut: 0 };
@@ -190,8 +237,22 @@ export default function DayBookPage() {
 
   const openCash = opening?.cash ?? 0;
   const openBank = (opening?.total ?? 0) - openCash;
-  const closeCash = openCash + totals.cashIn - totals.cashOut;
-  const closeBank = openBank + totals.bankIn - totals.bankOut;
+
+  const byAccount = useMemo(() => accounts.map((a) => {
+    const mine = rows.flatMap((r) => r.splits).filter((s) => s.accountId === a.id);
+    const i = mine.reduce((s, x) => s + x.in, 0);
+    const x = mine.reduce((s, y) => s + y.out, 0);
+    return { id: a.id, name: a.name, o: a.opening, i, x, c: a.opening + i - x };
+  }), [accounts, rows]);
+  const closeCash = byAccount.find((a) => a.id === 'cash')?.c ?? 0;
+  const closeBank = byAccount.reduce((s, a) => s + (a.id === 'cash' ? 0 : a.c), 0);
+  const banks = accounts.filter((a) => a.id !== 'cash');
+  /** Payment method, plus the bank it went through when there are several. */
+  const rowAccount = (r: Row) => {
+    if (r.typeOf === 'transfer') return { method: 'Between accounts', bank: '' };
+    const names = banks.length > 1 ? r.splits.map((s) => banks.find((b) => b.id === s.accountId)?.name).filter(Boolean) : [];
+    return { method: accountLabel(r.paymentMethods), bank: names.join(', ') };
+  };
 
   // ── At a glance ──
   const glance = useMemo(() => {
@@ -205,6 +266,7 @@ export default function DayBookPage() {
       unpaid: sum(sales, (r) => Math.max(0, r.total - r.moneyIn)),
       purchases: sum(purchases, (r) => r.total), purchaseCount: purchases.length,
       expenses: sum(by('expense'), (r) => r.moneyOut),
+      charges: sum(by('bank_charge'), (r) => r.moneyOut),
       paymentsIn: sum(by('payment_in'), (r) => r.moneyIn),
       paymentsOut: sum(by('payment_out'), (r) => r.moneyOut),
       returns: sum(returns, (r) => r.total), returnCount: returns.length,
@@ -212,27 +274,32 @@ export default function DayBookPage() {
   }, [rows]);
 
   // ── Filtered table ──
+  const { inOf, outOf } = useMemo(() => {
+    const mine = (r: Row) => r.splits.filter((s) => (account === 'bank' ? s.accountId !== 'cash' : s.accountId === account));
+    return {
+      inOf: (r: Row) => (account === 'all' ? r.moneyIn : mine(r).reduce((s, x) => s + x.in, 0)),
+      outOf: (r: Row) => (account === 'all' ? r.moneyOut : mine(r).reduce((s, x) => s + x.out, 0)),
+    };
+  }, [account]);
   const types = useMemo(() => Array.from(new Set(rows.map((r) => r.typeOf))), [rows]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows
       .filter((r) => typeFilter === 'all' || r.typeOf === typeFilter)
-      .filter((r) => account === 'all' || (account === 'cash' ? r.cashIn + r.cashOut > 0 : r.bankIn + r.bankOut > 0))
+      .filter((r) => account === 'all' || inOf(r) + outOf(r) > 0)
       .filter((r) => !q || r.name?.toLowerCase().includes(q) || r.invoiceNumber?.toLowerCase().includes(q) || typeMeta(r.typeOf).label.toLowerCase().includes(q));
-  }, [rows, search, typeFilter, account]);
+  }, [rows, search, typeFilter, account, inOf, outOf]);
 
-  const inOf = (r: Row) => (account === 'cash' ? r.cashIn : account === 'bank' ? r.bankIn : r.moneyIn);
-  const outOf = (r: Row) => (account === 'cash' ? r.cashOut : account === 'bank' ? r.bankOut : r.moneyOut);
   const fTotals = useMemo(
     () => filtered.reduce((t, r) => ({ total: t.total + r.total, in: t.in + inOf(r), out: t.out + outOf(r) }), { total: 0, in: 0, out: 0 }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtered, account]
+    [filtered, inOf, outOf]
   );
 
   // ── Money by type ──
   const byType = useMemo(() => {
     const m = new Map<string, { in: number; out: number; count: number }>();
     for (const r of rows) {
+      if (r.typeOf === 'transfer') continue;
       const v = m.get(r.typeOf) ?? { in: 0, out: 0, count: 0 };
       v.in += r.moneyIn; v.out += r.moneyOut; v.count++;
       m.set(r.typeOf, v);
@@ -266,7 +333,7 @@ export default function DayBookPage() {
         number: r.invoiceNumber,
         name: r.name,
         type: typeMeta(r.typeOf).label,
-        account: accountLabel(r.paymentMethods),
+        account: [rowAccount(r).method, rowAccount(r).bank].filter(Boolean).join(' - '),
         total: inr(r.total),
         in: inOf(r) ? inr(inOf(r)) : '—',
         out: outOf(r) ? inr(outOf(r)) : '—',
@@ -283,12 +350,19 @@ export default function DayBookPage() {
 
       <div className="flex flex-col gap-5 pb-10">
         {/* Title */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl lg:text-2xl font-bold text-[#0F172A] tracking-[-0.02em]">Day Book</h2>
             <p className="text-sm text-[#64748B] mt-1">Every rupee in and out, with opening and closing balance</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canEditAccounts && (
+              <>
+                <button onClick={() => setEditOpening(true)} disabled={loading} className={TOOL}><Wallet className="w-4 h-4" /> Opening balance</button>
+                <button onClick={() => setAddCharge(true)} disabled={loading || banks.length === 0} className={TOOL}><Landmark className="w-4 h-4" /> Bank charges</button>
+                <button onClick={() => setMoving(true)} disabled={loading || accounts.length < 2} className={TOOL}><ArrowLeftRight className="w-4 h-4" /> Move money</button>
+              </>
+            )}
             <button onClick={load} disabled={loading} className="h-10 w-10 rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-[#64748B] hover:text-[#4F46E5] disabled:opacity-50" title="Refresh">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -333,7 +407,7 @@ export default function DayBookPage() {
 
         {/* Summary cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <SummaryCard tone="slate" icon={<Wallet className="w-5 h-5" />} title="Opening balance" date={`on ${fmtDay(start)}`} loading={loading} value={opening?.total ?? 0} cash={openCash} bank={openBank} />
+          <SummaryCard tone="slate" icon={<Wallet className="w-5 h-5" />} title="Opening balance" date={`on ${fmtDay(start)}`} loading={loading} value={opening?.total ?? 0} cash={openCash} bank={openBank} onEdit={canEditAccounts ? () => setEditOpening(true) : undefined} />
           <SummaryCard tone="green" icon={<ArrowDownLeft className="w-5 h-5" />} title="Total money in" loading={loading} value={totals.in} cash={totals.cashIn} bank={totals.bankIn} />
           <SummaryCard tone="red" icon={<ArrowUpRight className="w-5 h-5" />} title="Total money out" loading={loading} value={totals.out} cash={totals.cashOut} bank={totals.bankOut} />
           <SummaryCard tone="indigo" icon={<Scale className="w-5 h-5" />} title="Closing balance" date={`on ${fmtDay(end)}`} loading={loading} value={closeCash + closeBank} cash={closeCash} bank={closeBank} />
@@ -346,6 +420,7 @@ export default function DayBookPage() {
           <Glance label="Unpaid on sales" value={glance.unpaid} loading={loading} danger={glance.unpaid > 0} />
           <Glance label="Purchases" value={glance.purchases} count={glance.purchaseCount} loading={loading} />
           <Glance label="Expenses paid" value={glance.expenses} loading={loading} />
+          <Glance label="Bank charges" value={glance.charges} loading={loading} />
           <Glance label="Payments in" value={glance.paymentsIn} loading={loading} />
           <Glance label="Payments out" value={glance.paymentsOut} loading={loading} />
           <Glance label="Returns" value={glance.returns} count={glance.returnCount} loading={loading} />
@@ -367,7 +442,7 @@ export default function DayBookPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-4">
-            {([['all', 'All accounts'], ['cash', 'Cash'], ['bank', 'Bank & UPI']] as const).map(([k, label]) => (
+            {[['all', 'All accounts'], ['cash', 'Cash'], ...(banks.length > 1 ? [['bank', 'All banks']] : []), ...banks.map((b) => [b.id, b.name])].map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => { setAccount(k); setVisible(100); }}
@@ -423,13 +498,21 @@ export default function DayBookPage() {
                       </td>
                       <td className="px-3 py-3.5 font-semibold text-[#4F46E5] whitespace-nowrap">{r.invoiceNumber}</td>
                       <td className="px-3 py-3.5 text-[#0F172A] max-w-[220px]">
-                        <div className="truncate">{r.name || '—'}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate" title={r.name}>{r.name || '—'}</span>
+                          {r.typeOf === 'transfer' && r.id && (
+                            <button onClick={() => removeTransfer(r.id!)} aria-label="Remove this entry" title="Remove" className="p-1 text-[#94A3B8] hover:text-[#DC2626]"><Trash2 className="w-3.5 h-3.5" /></button>
+                          )}
+                        </div>
                         {r.total > 0 && r.typeOf === 'sales' && r.moneyIn < r.total && (
                           <div className="text-xs text-[#DC2626]">Balance {inr(r.total - r.moneyIn)}</div>
                         )}
                       </td>
                       <td className="px-3 py-3.5"><span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap ${meta.cls}`}>{meta.label}</span></td>
-                      <td className="px-3 py-3.5 text-[#64748B] whitespace-nowrap">{accountLabel(r.paymentMethods)}</td>
+                      <td className="px-3 py-3.5 text-[#64748B] whitespace-nowrap">
+                        {rowAccount(r).method}
+                        {rowAccount(r).bank && <div className="text-xs text-[#94A3B8]">{rowAccount(r).bank}</div>}
+                      </td>
                       <td className="px-3 py-3.5 text-right text-[#334155] tabular-nums whitespace-nowrap">{inr(r.total)}</td>
                       <td className="px-3 py-3.5 text-right font-semibold tabular-nums whitespace-nowrap">{mi > 0 ? <span className="text-[#059669]">{inr(mi)}</span> : <span className="text-[#CBD5E1]">—</span>}</td>
                       <td className="px-3 py-3.5 text-right font-semibold tabular-nums whitespace-nowrap">{mo > 0 ? <span className="text-[#DC2626]">{inr(mo)}</span> : <span className="text-[#CBD5E1]">—</span>}</td>
@@ -461,7 +544,14 @@ export default function DayBookPage() {
         {/* Bottom: accounts + by type */}
         <div className="grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-5">
           <div className="bg-white rounded-2xl border border-[#EEF0F4] p-5">
-            <h3 className="text-[17px] font-semibold text-[#0F172A] mb-4">Cash &amp; bank accounts</h3>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[17px] font-semibold text-[#0F172A]">Cash &amp; bank accounts</h3>
+              {canEditAccounts && (
+                <button onClick={() => setAddBank(true)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 text-sm font-semibold text-[#334155] hover:border-[#4F46E5] hover:text-[#4F46E5]">
+                  <Plus className="w-4 h-4" /> Add bank
+                </button>
+              )}
+            </div>
             <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-[13px] whitespace-nowrap">
               <thead>
@@ -474,11 +564,8 @@ export default function DayBookPage() {
                 </tr>
               </thead>
               <tbody>
-                {[
-                  { name: 'Cash', o: openCash, i: totals.cashIn, x: totals.cashOut, c: closeCash },
-                  { name: 'Bank & UPI', o: openBank, i: totals.bankIn, x: totals.bankOut, c: closeBank },
-                ].map((a) => (
-                  <tr key={a.name} className="border-b border-[#F1F5F9]">
+                {byAccount.map((a) => (
+                  <tr key={a.id} className="border-b border-[#F1F5F9]">
                     <td className="px-4 py-3.5 text-[#0F172A] font-medium">{a.name}</td>
                     <td className="px-2 py-3.5 text-right tabular-nums">{loading ? <Bar className="h-4 w-20 ml-auto" /> : signedInr(a.o)}</td>
                     <td className="px-2 py-3.5 text-right tabular-nums text-[#059669]">{loading ? <Bar className="h-4 w-16 ml-auto" /> : inr(a.i)}</td>
@@ -492,15 +579,15 @@ export default function DayBookPage() {
                   <tr className="border-t-2 border-[#E2E8F0] font-bold text-[#0F172A]">
                     <td className="px-4 py-3.5">Total</td>
                     <td className="px-2 py-3.5 text-right tabular-nums">{signedInr(openCash + openBank)}</td>
-                    <td className="px-2 py-3.5 text-right tabular-nums">{inr(totals.in)}</td>
-                    <td className="px-2 py-3.5 text-right tabular-nums">{inr(totals.out)}</td>
+                    <td className="px-2 py-3.5 text-right tabular-nums">{inr(byAccount.reduce((s, a) => s + a.i, 0))}</td>
+                    <td className="px-2 py-3.5 text-right tabular-nums">{inr(byAccount.reduce((s, a) => s + a.x, 0))}</td>
                     <td className="px-4 py-3.5 text-right tabular-nums">{signedInr(closeCash + closeBank)}</td>
                   </tr>
                 </tfoot>
               )}
             </table>
             </div>
-            <p className="text-[11px] text-[#94A3B8] mt-3">Split cash + UPI bills are divided into their cash and UPI parts. Opening balance is the running total of every day book entry before the start date.</p>
+            <p className="text-[11px] text-[#94A3B8] mt-3">Split cash + UPI bills are divided into their cash and UPI parts. {canEditAccounts ? 'Each day opens with the previous day\'s closing balance. In and Out here include money moved between accounts.' : 'Opening balance is the running total of every day book entry before the start date.'}</p>
           </div>
 
           <div className="bg-white rounded-2xl border border-[#EEF0F4] p-5">
@@ -532,6 +619,17 @@ export default function DayBookPage() {
           </div>
         </div>
       </div>
+
+      <OpeningBalanceModal
+        isOpen={editOpening}
+        today={todayISO}
+        accounts={accounts}
+        onClose={() => setEditOpening(false)}
+        onSaved={() => { setEditOpening(false); load(); }}
+      />
+      <BankChargeModal isOpen={addCharge} today={todayISO} accounts={banks} onClose={() => setAddCharge(false)} onSaved={() => { setAddCharge(false); load(); }} />
+      <MoveMoneyModal isOpen={moving} today={todayISO} accounts={accounts} onClose={() => setMoving(false)} onSaved={() => { setMoving(false); load(); }} />
+      <AddBankAccountModal isOpen={addBank} onClose={() => setAddBank(false)} onSuccess={() => load()} />
     </DashboardLayout>
   );
 }
@@ -549,9 +647,9 @@ const TONES = {
   indigo: { card: 'bg-[#EEF2FF] border-[#C7D2FE]', icon: 'bg-[#E0E7FF] text-[#4F46E5]' },
 } as const;
 
-function SummaryCard({ tone, icon, title, date, loading, value, cash, bank }: {
+function SummaryCard({ tone, icon, title, date, loading, value, cash, bank, onEdit }: {
   tone: keyof typeof TONES; icon: React.ReactNode; title: string; date?: string;
-  loading: boolean; value: number; cash: number; bank: number;
+  loading: boolean; value: number; cash: number; bank: number; onEdit?: () => void;
 }) {
   const t = TONES[tone];
   return (
@@ -562,6 +660,11 @@ function SummaryCard({ tone, icon, title, date, loading, value, cash, bank }: {
           <p className="text-sm font-medium text-[#334155]">{title}</p>
           {date && <p className="text-[11px] text-[#94A3B8]">{date}</p>}
         </div>
+        {onEdit && (
+          <button onClick={onEdit} disabled={loading} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 text-xs font-semibold text-[#4F46E5] hover:border-[#4F46E5] disabled:opacity-50">
+            <Pencil className="w-3.5 h-3.5" /> Edit
+          </button>
+        )}
       </div>
       {loading ? <Bar className="h-8 w-40 mt-3" /> : (
         <p className={`mt-3 text-[22px] 2xl:text-[26px] leading-tight font-bold tabular-nums tracking-tight ${value < 0 ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>{signedInr(value)}</p>

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowDownLeft, ArrowUpRight, BookOpen, Boxes, FileText, LayoutGrid, Menu, PackageOpen, Plus, PlusCircle,
   Receipt, ShoppingCart, Truck, Users, type LucideIcon,
+  Wallet,
 } from "lucide-react";
 import BottomSheet from "@/components/BottomSheet";
 import PartyLedgerPicker from "./PartyLedgerPicker";
@@ -29,7 +30,7 @@ export default function MobileTabBar() {
   const router = useRouter();
   const pathname = usePathname();
   const { isMobileMenuOpen, setIsMobileMenuOpen } = useSidebar();
-  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal } = usePaymentModal();
+  const { openPaymentInModal, openPaymentOutModal, openAddServiceModal, openAddExpenseModal } = usePaymentModal();
   const [createOpen, setCreateOpen] = useState(false);
   const [ledgerPicker, setLedgerPicker] = useState<"customer" | "vendor" | null>(null);
 
@@ -44,6 +45,7 @@ export default function MobileTabBar() {
         { label: "Payment In", icon: ArrowDownLeft, run: openPaymentInModal },
         { label: "Payment Out", icon: ArrowUpRight, run: openPaymentOutModal },
         { label: "Add Service", icon: PlusCircle, run: openAddServiceModal },
+        { label: "Add Expense", icon: Wallet, run: openAddExpenseModal },
       ],
     },
     {

@@ -24,6 +24,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
 }) => {
   const [customerName, setCustomerName] = useState(initialName);
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
+  const [phoneNumber2, setPhoneNumber2] = useState('');
   const [email, setEmail] = useState('');
 
   // Billing Address
@@ -107,6 +108,11 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
       return;
     }
 
+    if (phoneNumber2 && phoneNumber2.length !== 10) {
+      setError('Second phone number must be exactly 10 digits');
+      return;
+    }
+
     // Email format validation (if provided)
     if (email.trim()) {
       const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -126,6 +132,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
         customerCode,
         customerName: customerName.trim(),
         phoneNumber: cleanPhone,
+        ...(phoneNumber2 && { phoneNumber2 }),
         email: email.trim() || undefined,
         address: address.trim() || undefined,
         city: city.trim() || undefined,
@@ -161,6 +168,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
           customerCode: customerCode,
           customerName: customerName.trim(),
           phoneNumber: cleanPhone,
+          phoneNumber2,
           address: address.trim() || undefined,
           city: city.trim() || undefined,
           state: state.trim() || undefined,
@@ -197,6 +205,7 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
     if (!isLoading) {
       setCustomerName('');
       setPhoneNumber('');
+      setPhoneNumber2('');
       setAddress('');
       setCity('');
       setState('');
@@ -271,7 +280,21 @@ export const QuickCreateCustomerModal: React.FC<QuickCreateCustomerModalProps> =
                 />
               </div>
 
-              <div className="flex flex-col gap-2 sm:col-span-2">
+              <div className="flex flex-col gap-2">
+                <label className="text-[#0F172A] text-[14px] font-semibold">
+                  Second Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={phoneNumber2}
+                  onChange={(e) => setPhoneNumber2(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  placeholder="Optional"
+                  disabled={isLoading}
+                  className="h-11 rounded-[12px] bg-[rgba(217,217,217,0.16)] px-5 text-[15px] outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-opacity-20"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
                 <label className="text-[#0F172A] text-[14px] font-semibold">
                   Email ID
                 </label>

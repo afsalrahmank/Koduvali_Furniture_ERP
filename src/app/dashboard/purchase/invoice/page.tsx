@@ -15,7 +15,7 @@ import { useSettingsContext } from '../../settings/context/SettingsContext';
 import { printSaleInvoice } from '../../sale/new/utils/printInvoice';
 
 import { SimplePagination } from '@/app/dashboard/sale/invoice/components/SimplePagination';
-import { getPurchaseListDateBasis, type PurchaseListDateBasis } from '@/lib/purchaseListPrefs';
+import { getPurchaseListDateBasis, setPurchaseListDateBasis, type PurchaseListDateBasis } from '@/lib/purchaseListPrefs';
 
 const periodFilters = [
   { label: 'Today', value: 'today' },
@@ -189,6 +189,7 @@ function PurchaseInvoiceListContent() {
         status: filters.status,
         paymentStatus: filters.paymentStatus,
         vendorId: filters.vendorId,
+        dateField: dateBasis === 'entry' ? 'createdAt' : 'purchaseDate',
         startDate: startDateFormatted,
         endDate: endDateFormatted,
         page: currentPage,
@@ -220,7 +221,7 @@ function PurchaseInvoiceListContent() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, filters, currentPage, itemsPerPage, sortBy, sortOrder, calculateDatesFromPeriod, selectedPeriod]);
+  }, [searchQuery, filters, currentPage, itemsPerPage, sortBy, sortOrder, calculateDatesFromPeriod, selectedPeriod, dateBasis]);
 
   const handleSort = (key: string, order: 'asc' | 'desc') => {
     setSortBy(key);
@@ -269,6 +270,7 @@ function PurchaseInvoiceListContent() {
         status: filters.status,
         paymentStatus: filters.paymentStatus,
         vendorId: filters.vendorId,
+        dateField: dateBasis === 'entry' ? 'createdAt' : 'purchaseDate',
         startDate: startDateFormatted,
         endDate: endDateFormatted,
         page: 1,
@@ -304,7 +306,7 @@ function PurchaseInvoiceListContent() {
           { key: 'balanceDue', label: 'Balance Due' },
         ],
         rows: exportResponse.data.map(invoice => ({
-          date: new Date(invoice.invoiceDate).toLocaleDateString('en-GB'),
+          date: new Date(dateBasis === 'entry' && invoice.createdAt ? invoice.createdAt : invoice.purchaseDate || invoice.invoiceDate).toLocaleDateString('en-GB'),
           billNumber: invoice.invoiceNumber,
           vendor: invoice.vendor?.vendorName || 'N/A',
           paymentStatus: invoice.paymentStatus,
@@ -481,7 +483,7 @@ function PurchaseInvoiceListContent() {
   const records: PurchaseInvoiceRecord[] = useMemo(() => {
     return invoices.map((invoice) => {
       const byEntry = dateBasis === 'entry' && invoice.createdAt;
-      const invoiceDate = new Date(byEntry ? invoice.createdAt : invoice.invoiceDate);
+      const invoiceDate = new Date(byEntry ? invoice.createdAt : invoice.purchaseDate || invoice.invoiceDate);
       const invoiceTime = new Date(byEntry ? invoice.createdAt : invoice.invoiceTime);
 
       return {
@@ -499,6 +501,13 @@ function PurchaseInvoiceListContent() {
       };
     });
   }, [invoices, dateBasis]);
+
+  const handleDateBasisChange = (basis: PurchaseListDateBasis) => {
+    setDateBasis(basis);
+    setPurchaseListDateBasis(basis);
+    setSortBy((s) => (s === 'date' || s === 'createdAt' ? (basis === 'entry' ? 'createdAt' : 'date') : s));
+    setCurrentPage(1);
+  };
 
   const handleClearFilters = () => {
     setFilters({});
@@ -584,6 +593,21 @@ function PurchaseInvoiceListContent() {
               hasPreviousPage={pagination.hasPreviousPage}
             />
           )}
+
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-[#64748B]">List by</span>
+            {([['purchase', 'Purchase date'], ['entry', 'Entry date']] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={dateBasis === key}
+                onClick={() => handleDateBasisChange(key)}
+                className={`h-9 rounded-full border px-4 font-semibold ${dateBasis === key ? 'border-[#4F46E5] bg-[#EEF2FF] text-[#4F46E5]' : 'border-[#E2E8F0] text-[#334155]'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           <ReportSearchActions
             searchQuery={searchQuery}
@@ -711,7 +735,7 @@ function PurchaseInvoiceListContent() {
                 sortOrder={sortOrder}
                 onSort={handleSort}
                 dateSortKey={dateSortKey}
-                dateLabel={dateBasis === 'entry' ? 'Entry Date & Time' : 'Date & Time'}
+                dateLabel={dateBasis === 'entry' ? 'Entry Date' : 'Purchase Date'}
                 onPrint={handlePrint}
                 printingInvoiceId={printingInvoiceId}
               />
