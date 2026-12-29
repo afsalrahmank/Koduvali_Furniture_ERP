@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { renderToString } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { templateRegistry } from '@/app/dashboard/settings/invoice-options/templates';
 import { InvoiceTemplateProps, TemplateId } from '@/app/dashboard/settings/invoice-options/templates/types';
 
@@ -25,6 +25,10 @@ export function printSaleInvoice(
   }
 
   const html = renderToString(<TemplateComponent {...props} />);
+  // Shown the same way under every template
+  const vehicle = props.vehicleNumber
+    ? renderToStaticMarkup(<div style={{ padding: '8px 0', textAlign: 'center', fontSize: 12 }}>Vehicle No: <b>{props.vehicleNumber}</b></div>)
+    : '';
   const pageMargin = (template === 'template5' || template === 'template6') ? '0mm' : '10mm';
   const template5PageSizeCss = (template === 'template5' || template === 'template6')
     ? `
@@ -34,6 +38,7 @@ export function printSaleInvoice(
       }
       body {
         display: flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
       }
@@ -106,6 +111,7 @@ export function printSaleInvoice(
   </head>
   <body>
     <div id="invoice-root">${html}</div>
+    ${vehicle}
     <script>
       // Wait for Tailwind to process the classes
       setTimeout(function() {

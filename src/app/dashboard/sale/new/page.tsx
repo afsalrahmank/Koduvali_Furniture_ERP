@@ -1,5 +1,6 @@
 "use client";
 
+import { BillTypePicker, VehiclePicker, billExtras, billTypeError } from "@/app/dashboard/sale/new/components/BillExtras";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/app/dashboard/components/DashboardLayout";
@@ -915,6 +916,13 @@ export default function NewSalePage() {
         return;
       }
 
+      const gstError = isdraft ? "" : billTypeError(formData);
+      if (gstError) {
+        setSnackbar({ open: true, message: gstError, type: "error" });
+        setIsSaving(false);
+        return;
+      }
+
       if (activeItems.length === 0) {
         setSnackbar({
           open: true,
@@ -1073,6 +1081,7 @@ export default function NewSalePage() {
         gstType: gstType === "inState" ? "GST" : "IGST",
         returnNumber: returnRef || undefined,
         types: formData.types,
+        ...billExtras(formData),
         customerId: formData.customerId,
         customerCode: formData.customerCode,
         customerName: formData.customerName || undefined,
@@ -1505,6 +1514,7 @@ export default function NewSalePage() {
         invoiceDate: createdInvoice.invoiceDate,
         customerName: createdInvoice.customerName,
         customerPhone: createdInvoice.customerPhone || formData.customerPhone,
+        vehicleNumber: formData.vehicleNumber,
         customerGstin: (invoiceResponse.customer?.gstin || invoiceResponse.customerGstin || "") as string,
         customerAddress: invoiceResponse.customer
           ? [
@@ -1831,6 +1841,11 @@ export default function NewSalePage() {
               selectedAccountId={selectedAccountCode}
               onAccountSelect={handleAccountSelect}
             />
+            <BillTypePicker
+              customerId={formData.customerName ? formData.customerId : ""}
+              value={formData}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+            />
           </div>
         </div>
 
@@ -1893,6 +1908,10 @@ export default function NewSalePage() {
                   accounts={accounts}
                   depositAccountCode={depositAccountCode}
                   onDepositAccountSelect={handleDepositAccountSelect}
+                />
+                <VehiclePicker
+                  value={formData.vehicleNumber || ""}
+                  onChange={(vehicleNumber) => setFormData((prev) => ({ ...prev, vehicleNumber }))}
                 />
               </div>
 

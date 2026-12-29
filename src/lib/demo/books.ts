@@ -1,5 +1,6 @@
 import { computeDoc, num, r2 } from "./calc";
 import { DEFAULT_MAPPING, type DemoDb, type Row } from "./seed";
+import { accountOpenings } from "./reports";
 import { dayOf, inRange, matches, type Query, type Range, rangeOf } from "./query";
 
 export const sum = <T,>(rows: T[], f: (r: T) => unknown) => r2(rows.reduce((s, r) => s + num(f(r)), 0));
@@ -43,8 +44,15 @@ export function journal(db: DemoDb): Entry[] {
   const opening = sum(db.products as Row[], (p) => num(p.openingStock) * num(p.purchasePrice));
   const first = db.accounts[0]?.createdAt as string;
   add({ id: "opening", createdAt: first }, "opening_balance", "OPENING", first, "Opening balances", "", [
-    [map.cashAccount, 300000, 0], [map.bankAccount, 500000, 0], ["1500", 250000, 0], ["1200", opening, 0], ["3000", 0, r2(1050000 + opening)],
+    ["1500", 250000, 0], ["1200", opening, 0], ["3000", 0, r2(250000 + opening)],
   ]);
+  // Cash and bank opening balances from the day book, booked against capital
+  for (const o of db.openingBalances as Row[]) {
+    const diff = r2(num(o.amount) - (accountOpenings(db, o.date, o).find((a) => a.id === o.accountId)?.opening ?? num(o.amount)));
+    add(o, "opening_balance", "OPENING", new Date(`${o.date}T00:00:00`).toISOString(), "Cash and bank opening balance", "", [
+      [o.accountId === "cash" ? map.cashAccount : map.bankAccount, Math.max(0, diff), Math.max(0, -diff)], ["3000", Math.max(0, -diff), Math.max(0, diff)],
+    ]);
+  }
 
   for (const s of live(db.sales)) {
     const c = computeDoc(s); const cost = sum(c.items as Row[], (i) => costOf(db, i));
@@ -93,6 +101,11 @@ export function journal(db: DemoDb): Entry[] {
     add(e, "expense", e.expenseNumber, e.expenseTime || e.expenseDate, `${cat} ${e.expenseNumber}`, e.recipientName || "", [
       [map.generalExpensesAccount, num(e.amount), 0], ...money(e, num(e.paidAmount), -1), [map.accountsPayable, 0, r2(num(e.amount) - num(e.paidAmount))],
     ]);
+  }
+
+  for (const t of db.transfers as Row[]) {
+    const code = (id: string) => (id === "cash" ? map.cashAccount : map.bankAccount);
+    if (code(t.toAccountId) !== code(t.fromAccountId)) add(t, "transfer", t.number, t.time, `Money moved ${t.number}`, "", [[code(t.toAccountId), num(t.amount), 0], [code(t.fromAccountId), 0, num(t.amount)]]);
   }
 
   out.sort((a, b) => a.entryDate.localeCompare(b.entryDate) || a.id.localeCompare(b.id));

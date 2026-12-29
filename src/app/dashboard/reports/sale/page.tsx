@@ -62,6 +62,7 @@ function SaleReportPage() {
   const [selectedPeriod, setSelectedPeriod] = useState(shouldRestoreFromUrl ? (searchParams.get('period') ?? 'this_month') : 'this_month');
   const [startDate, setStartDate] = useState(shouldRestoreFromUrl ? (searchParams.get('startDate') ?? '') : '');
   const [endDate, setEndDate] = useState(shouldRestoreFromUrl ? (searchParams.get('endDate') ?? '') : '');
+  const [billType, setBillType] = useState<'all' | 'b2b' | 'b2c'>('all');
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +144,7 @@ function SaleReportPage() {
         endDate: selectedPeriod === 'custom' ? endDate : undefined,
         paymentMethod: filters.paymentMethod === 'all' ? undefined : filters.paymentMethod,
         transactionType: filters.transactionType,
+        billType: billType === 'all' ? undefined : billType,
         status: filters.status === 'all' ? undefined : filters.status,
         type: filters.type === 'all' ? undefined : filters.type,
         counterCode: filters.counterCode === 'all' ? undefined : filters.counterCode,
@@ -158,7 +160,7 @@ function SaleReportPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedPeriod, startDate, endDate, filters, debouncedSearchQuery, page, itemsPerPage, sortBy, sortOrder]);
+  }, [selectedPeriod, startDate, endDate, filters, billType, debouncedSearchQuery, page, itemsPerPage, sortBy, sortOrder]);
 
   useEffect(() => {
     if (isInitialized) {
@@ -279,7 +281,7 @@ function SaleReportPage() {
         time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
         referenceNumber: row.invoiceNumber,
         partyName: row.customerName,
-        partyPhone: row.customerPhone,
+        partyPhone: [row.customerPhone, row.billType?.toUpperCase()].filter(Boolean).join(' · '),
         transaction: formatTransactionType(row.transaction),
         paymentType: row.paymentType.charAt(0).toUpperCase() + row.paymentType.slice(1),
         amount: `₹ ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2 }).format(row.amount)}`,
@@ -303,6 +305,7 @@ function SaleReportPage() {
         endDate: params.endDate,
         paymentMethod: filters.paymentMethod === 'all' ? undefined : filters.paymentMethod,
         transactionType: filters.transactionType,
+        billType: billType === 'all' ? undefined : billType,
         status: filters.status === 'all' ? undefined : filters.status,
         type: filters.type === 'all' ? undefined : filters.type,
         counterCode: filters.counterCode === 'all' ? undefined : filters.counterCode,
@@ -336,8 +339,10 @@ function SaleReportPage() {
           { key: 'date', label: 'Date & Time' },
           { key: 'referenceNumber', label: 'Sale Number' },
           { key: 'party', label: 'Customer Details' },
+          { key: 'billType', label: 'Bill Type' },
           { key: 'customerGstin', label: 'Customer GSTIN' },
           { key: 'customerState', label: 'Customer State' },
+          { key: 'vehicleNumber', label: 'Vehicle' },
           { key: 'transaction', label: 'Transaction' },
           { key: 'paymentType', label: 'Payment type' },
           { key: 'amount', label: 'Amount' },
@@ -355,7 +360,9 @@ function SaleReportPage() {
             date: d.toLocaleDateString('en-GB'),
             referenceNumber: row.invoiceNumber,
             party: `${row.customerName} (${row.customerPhone})`,
+            billType: row.billType?.toUpperCase() ?? '',
             customerGstin: row.customerGstin ?? '',
+            vehicleNumber: row.vehicleNumber ?? '',
             customerState: row.customerState ?? '',
             transaction: row.transaction === 'sales' ? 'Sale' : 'Sale Return',
             paymentType: row.paymentType,
@@ -423,6 +430,32 @@ function SaleReportPage() {
 
         <ReportSummaryCards cards={dashboardSummary} loading={loading} />
         <ReportPaymentCards cards={dashboardPayments} loading={loading} />
+
+        {reportData?.dashboard.billTypes && (
+          <div className="mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-4 md:grid-cols-2">
+            {(['b2b', 'b2c'] as const).map((key) => {
+              const t = reportData.dashboard.billTypes![key];
+              const money = (n: number) => `₹ ${new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={billType === key}
+                  onClick={() => { setBillType((v) => (v === key ? 'all' : key)); setPage(1); }}
+                  className={`rounded-2xl border bg-white p-5 text-left ${billType === key ? 'border-[#4F46E5] ring-1 ring-[#4F46E5]' : 'border-[#EEF0F4] hover:border-[#C7D2FE]'}`}
+                >
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold text-[#0F172A]">{key.toUpperCase()} <span className="text-sm font-normal text-[#64748B]">{key === 'b2b' ? 'Business, with GSTIN' : 'Retail customers'}</span></span>
+                    <span className="text-sm text-[#64748B]">{t.count} bills</span>
+                  </span>
+                  <span className="mt-2 block text-2xl font-bold tabular-nums text-[#0F172A]">{money(t.total)}</span>
+                  <span className="mt-1 block text-sm text-[#64748B]">Without GST {money(t.taxable)} · GST {money(t.tax)}</span>
+                  <span className="mt-2 block text-xs font-medium text-[#4F46E5]">{billType === key ? 'Showing only these. Tap to show all' : 'Tap to show only these'}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="mx-auto mt-[24px] mb-[48px] relative flex w-full max-w-[1180px] flex-col gap-[26px] rounded-2xl bg-white px-12 pb-8 pt-10 shadow-[0_10px_30px_rgba(15,23,42,0.05)]">
           <ReportSearchActions

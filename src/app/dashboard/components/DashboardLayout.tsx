@@ -7,6 +7,7 @@ import { useSidebar } from "../context/SidebarContext";
 import { usePaymentModal } from "../context/PaymentModalContext";
 import { PaymentModal } from "./PaymentModal";
 import { AddServiceModal } from "./AddServiceModal";
+import AddExpenseModal from "../expenses/components/AddExpenseModal";
 import DemoBar from "./DemoBar";
 import MobileTabBar from "./MobileTabBar";
 
@@ -46,6 +47,8 @@ const DashboardLayoutContent = ({
         {/* Payment Modals - Rendered inside main content area */}
         {modalType === 'ADD_SERVICE' ? (
           <AddServiceModal isOpen={isOpen} onClose={closeModal} />
+        ) : modalType === 'ADD_EXPENSE' ? (
+          <AddExpenseModal isOpen={isOpen} onClose={closeModal} onSuccess={() => window.dispatchEvent(new Event('kf:expense-added'))} />
         ) : modalType && (
           <PaymentModal isOpen={isOpen} onClose={closeModal} type={modalType as 'IN' | 'OUT'} />
         )}

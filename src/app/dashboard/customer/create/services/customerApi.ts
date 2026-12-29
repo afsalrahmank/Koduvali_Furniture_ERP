@@ -191,6 +191,7 @@ export function validateField(field: keyof CustomerFormState, value: string | st
       }
       return '';
 
+    case 'phoneNumber2':
     case 'accountPhoneNumber':
       if (trimmedValue) {
         const digitsOnly = trimmedValue.replace(/\D/g, '');
@@ -225,6 +226,7 @@ export function validateAllFields(formData: CustomerFormState): FieldErrors {
     'customerId',
     'customerName',
     'phoneNumber',
+    'phoneNumber2',
     'email',
     'gstin',
     'pinCode',

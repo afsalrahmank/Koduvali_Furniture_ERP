@@ -76,6 +76,9 @@ export interface SaleFormData {
   customerCode: string;
   customerName?: string;
   customerPhone?: string;
+  billType?: "b2b" | "b2c";
+  customerGstin?: string;
+  vehicleNumber?: string;
   reference: string;
   orderDate: string;
   orderTime: string;

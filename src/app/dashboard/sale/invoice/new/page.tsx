@@ -1,5 +1,6 @@
 "use client";
 
+import { BillTypePicker, VehiclePicker, billExtras, billTypeError } from "@/app/dashboard/sale/new/components/BillExtras";
 import React, { useState, useEffect, Suspense, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import DashboardLayout from "@/app/dashboard/components/DashboardLayout";
@@ -192,6 +193,9 @@ interface ExtendedSaleInvoiceApiResponse extends SaleInvoiceApiResponse {
   }>;
   isFullyPaid?: boolean;
   saleNote?: string;
+  billType?: "b2b" | "b2c";
+  customerGstin?: string;
+  vehicleNumber?: string;
   storeId?: string;
   createdBy?: string;
   reference?: string;
@@ -915,6 +919,9 @@ function NewSaleInvoiceContent() {
             invoice.salesmanCode || invoice.salesman?.employeeCode || "",
           salesmanName: invoice.salesmanName || invoice.salesman?.name || "",
           types: normalizedTypes,
+          billType: invoice.billType || (invoice.customer?.gstin ? "b2b" : "b2c"),
+          customerGstin: invoice.customerGstin || invoice.customer?.gstin || "",
+          vehicleNumber: invoice.vehicleNumber || "",
           isTaxInclusive: invoice.isTaxInclusive ?? false,
           showBeforeTax: invoice.showBeforeTax ?? true,
           showAfterTax: invoice.showAfterTax ?? true,
@@ -1481,6 +1488,7 @@ function NewSaleInvoiceContent() {
         balanceDue: Number(invoice.balanceAmount) || 0,
         paymentMode: paymentMethodDisplay,
         remarks: invoice.saleNote || formData.customerNote || "NA",
+        vehicleNumber: invoice.vehicleNumber,
         // Tax-related fields - use API values
         cgstAmount: cgstAmount,
         sgstAmount: sgstAmount,
@@ -1755,6 +1763,13 @@ function NewSaleInvoiceContent() {
         return;
       }
 
+      const gstError = isdraft ? "" : billTypeError(formData);
+      if (gstError) {
+        setSnackbar({ open: true, message: gstError, type: "error" });
+        setIsSaving(false);
+        return;
+      }
+
       if (activeItems.length === 0) {
         setSnackbar({
           open: true,
@@ -1893,6 +1908,7 @@ function NewSaleInvoiceContent() {
         gstType: gstType === "inState" ? "GST" : "IGST",
         returnNumber: returnRef || undefined,
         types: formData.types,
+        ...billExtras(formData),
         customerId: formData.customerId,
         customerCode: formData.customerCode,
         customerName: formData.customerName || undefined,
@@ -2235,6 +2251,7 @@ function NewSaleInvoiceContent() {
         invoiceDate: formData.orderDate || formData.purchaseDate || updatedInvoice.invoiceDate,
         customerName: updatedInvoice.customerName,
         customerPhone: formData.customerPhone,
+        vehicleNumber: formData.vehicleNumber,
         customerGstin: (invoiceResponse.customer?.gstin || invoiceResponse.customerGstin || "") as string,
         customerAddress: invoiceResponse.customer
           ? [
@@ -2517,6 +2534,11 @@ function NewSaleInvoiceContent() {
                   selectedAccountId={selectedAccountCode}
                   onAccountSelect={handleAccountSelect}
                 />
+                <BillTypePicker
+                  customerId={formData.customerName ? formData.customerId : ""}
+                  value={formData} disabled={!isEditMode}
+                  onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+                />
               </div>
             </div>
 
@@ -2583,6 +2605,10 @@ function NewSaleInvoiceContent() {
                       accounts={accounts}
                       depositAccountCode={depositAccountCode}
                       onDepositAccountSelect={handleDepositAccountSelect}
+                    />
+                    <VehiclePicker
+                      value={formData.vehicleNumber || ""} disabled={!isEditMode}
+                      onChange={(vehicleNumber) => setFormData((prev) => ({ ...prev, vehicleNumber }))}
                     />
                   </div>
 

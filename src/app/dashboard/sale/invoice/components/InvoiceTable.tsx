@@ -14,7 +14,14 @@ interface InvoiceTableProps {
   userRole?: string; // control delete visibility (Padmin only)
   onDelete?: (invoiceId: string, invoiceNumber: string) => void;
   onPrint?: (invoiceId: string) => void;
+  onWhatsApp?: (invoiceId: string) => void;
 }
+
+const WhatsAppIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.200 5.200 0 0 0 1.100 2.700 11.800 11.800 0 0 0 4.500 4c1.700.700 2.300.800 3.200.600a2.700 2.700 0 0 0 1.800-1.300 2.200 2.200 0 0 0 .2-1.300c-.1-.1-.3-.2-.500-.300Z" />
+  </svg>
+);
 
 // Columns: Date & Time, Invoice number, Customer Details, Payment status, Total, Balance due, Action
 export const GRID_TEMPLATE = "grid-cols-[1.2fr_1fr_1.3fr_0.9fr_0.9fr_1fr_1fr]";
@@ -24,6 +31,7 @@ export function InvoiceTable({
   emptyMessage,
   onDelete,
   onPrint,
+  onWhatsApp,
 }: InvoiceTableProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -65,6 +73,11 @@ export function InvoiceTable({
           details={[{ label: "Balance due", value: record.balanceDue, danger: Number(String(record.balanceDue ?? 0).replace(/[^0-9.-]/g, "")) > 0 }]}
           actions={
             <>
+              {onWhatsApp && (
+                <button type="button" aria-label="Send on WhatsApp" className="flex h-11 w-11 items-center justify-center text-[#25D366]" onClick={() => onWhatsApp(record.id)}>
+                  <WhatsAppIcon />
+                </button>
+              )}
               <button type="button" aria-label="Print" className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => (onPrint ? onPrint(record.id) : window.print())}>
                 <Printer size={18} />
               </button>
@@ -191,6 +204,20 @@ export function InvoiceTable({
                 >
                   <Eye size={18} />
                 </Link>
+                {onWhatsApp && (
+                  <button
+                    type="button"
+                    className="p-1 text-[#25D366] hover:text-[#128C7E]"
+                    aria-label="Send on WhatsApp"
+                    title="Send on WhatsApp"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onWhatsApp(record.id);
+                    }}
+                  >
+                    <WhatsAppIcon />
+                  </button>
+                )}
                 <button
                   className="p-1 hover:text-[#111827]"
                   aria-label="Print"

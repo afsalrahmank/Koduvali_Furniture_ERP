@@ -15,9 +15,7 @@ import { getStore } from '@/lib/auth';
 import StatusModal from '@/components/StatusModal';
 import { useAuthContext } from '@/context/AuthContext';
 import { useSettingsContext } from '../../settings/context/SettingsContext';
-import { printSaleInvoice } from '../../sale/new/utils/printInvoice';
-import { numberToWords } from '../../settings/invoice-options/templates/utils/numberToWords';
-import { TemplateId } from '../../settings/invoice-options/templates/types';
+import { printPaymentReceipt } from '../../utils/printPaymentReceipt';
 
 interface PaginationInfo {
   page: number;
@@ -127,7 +125,7 @@ function PaymentOutPageContent() {
     setSortOrder(order);
   };
 
-  const { invoiceSettings, printSettings } = useSettingsContext();
+  const { printSettings } = useSettingsContext();
 
   const handlePrint = async (id: string) => {
     try {
@@ -138,62 +136,7 @@ function PaymentOutPageContent() {
         throw new Error('Payment record not found');
       }
 
-      // Preparation for printing
-      const getLogoDataUrl = (logoBase64?: string): string | undefined => {
-        if (!logoBase64) return undefined;
-        if (logoBase64.startsWith("data:")) return logoBase64;
-        return `data:image/png;base64,${logoBase64}`;
-      };
-
-      const template = (invoiceSettings?.invoiceTemplate || 'template1') as TemplateId;
-
-      const printItems = payment.paymentBreakdown ? payment.paymentBreakdown.map((item: { method: string; amount: number; transactionId?: string; upiId?: string; checkNumber?: string }) => ({
-        itemName: `${item.method.toUpperCase()} Payment ${item.transactionId || item.upiId || item.checkNumber || ''}`,
-        quantity: 1,
-        rate: item.amount,
-        amount: item.amount,
-      })) : [{
-        itemName: `${(payment.paymentMethod || 'Payment').toUpperCase()}`,
-        quantity: 1,
-        rate: payment.amount,
-        amount: payment.amount,
-      }];
-
-      const invoiceProps = {
-        // Company info from settings
-        companyName: invoiceSettings?.saleInvoiceShowCompanyName ? invoiceSettings.saleInvoicePrintCompanyName : undefined,
-        companyLogo: invoiceSettings?.saleInvoiceShowCompanyLogo ? getLogoDataUrl(invoiceSettings.saleInvoicePrintCompanyLogo) : undefined,
-        companyAddress: invoiceSettings?.saleInvoiceShowCompanyAddress ? invoiceSettings.saleInvoicePrintCompanyAddress : undefined,
-        companyEmail: invoiceSettings?.saleInvoiceShowCompanyEmail ? invoiceSettings.saleInvoicePrintCompanyEmail : undefined,
-        companyPhone: invoiceSettings?.saleInvoiceShowCompanyPhone ? invoiceSettings.saleInvoicePrintCompanyPhone : undefined,
-        companyGstin: invoiceSettings?.saleInvoiceShowCompanyGstNumber ? invoiceSettings.saleInvoicePrintCompanyGstNumber : undefined,
-
-        primaryColor: invoiceSettings?.invoicePrimaryColor,
-        paperSize: printSettings?.printPaperSize,
-        orientation: printSettings?.printOrientation as 'portrait' | 'landscape',
-        endingNote: invoiceSettings?.invoiceEndingNote,
-        paperType: invoiceSettings?.invoicePaperType,
-        extraSpaceTop: invoiceSettings?.invoiceExtraSpaceTop,
-
-        visibleColumns: ["itemName", "qty", "rate", "amount"],
-        documentTitle: "PAYMENT VOUCHER",
-
-        invoiceNumber: payment.paymentNumber,
-        invoiceDate: payment.paymentDate,
-        customerName: payment.customerName || payment.vendorName || payment.customer?.customerName || payment.vendor?.vendorName || payment.partyName || '—',
-        customerPhone: payment.customerPhone || payment.vendorPhone || payment.customer?.contactNumber || payment.vendor?.contactNumber || payment.partyPhone || '—',
-        customerAddress: payment.customer?.address || payment.vendor?.address || '—',
-
-        items: printItems,
-        subTotal: payment.amount,
-        total: payment.amount,
-        totalInWords: numberToWords(payment.amount),
-
-        remarks: payment.remarks || '',
-        paymentMode: payment.paymentMethod || (payment.paymentBreakdown?.[0]?.method) || 'Cash',
-      };
-
-      printSaleInvoice(template, invoiceProps);
+      await printPaymentReceipt(payment, 'OUT', printSettings);
     } catch (err) {
       console.error('Print failed:', err);
       setStatusModal({

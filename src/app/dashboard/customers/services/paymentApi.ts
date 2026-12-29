@@ -6,6 +6,7 @@ const API_BASE_URL =
 export interface PaymentBreakdown {
   method: "upi" | "card" | "cash" | "check";
   amount: number;
+  bankAccountId?: string;
   transactionId?: string;
   checkNumber?: string;
   upiId?: string;
@@ -29,6 +30,8 @@ export interface CreatePaymentInRequest {
   givenBy?: string;
   givenByPhone?: string;
   remarks?: string;
+  /** Kept aside instead of clearing old bills */
+  isAdvance?: boolean;
   transactionId?: string;
   checkNumber?: string;
   upiId?: string;
@@ -67,6 +70,8 @@ export interface CreatePaymentOutRequest {
   givenBy?: string;
   givenByPhone?: string;
   remarks?: string;
+  /** Kept aside instead of clearing old bills */
+  isAdvance?: boolean;
   transactionId?: string;
   checkNumber?: string;
   upiId?: string;
@@ -203,6 +208,7 @@ export interface PaymentInRecord {
   paymentBreakdown: Array<{
     method: string;
     amount: number;
+    bankAccountId?: string;
     transactionId?: string;
     upiId?: string;
     checkNumber?: string;
@@ -264,6 +270,8 @@ export interface PaymentInRecord {
   givenBy?: string;
   givenByPhone?: string;
   remarks?: string;
+  /** Kept aside instead of clearing old bills */
+  isAdvance?: boolean;
   transactionId?: string;
   checkNumber?: string;
   upiId?: string;

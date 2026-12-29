@@ -11,6 +11,7 @@ export interface CustomerResponse {
   customerCode: string;
   customerName: string;
   phoneNumber: string;
+  phoneNumber2?: string;
   email?: string;
   gstin?: string;
   tradeName?: string;

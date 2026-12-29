@@ -25,6 +25,7 @@ import {
   type SaleInvoiceFilters as SaleInvoiceFiltersType,
 } from "./components";
 
+import { fillMessage, getInvoiceMessage, openWhatsApp } from "@/lib/whatsapp";
 import type { InvoiceRecord, InvoiceSummaryCard } from "./types/invoiceTypes";
 import {
   fetchSalesInvoices,
@@ -154,6 +155,7 @@ interface ExtendedSaleInvoiceApiResponse extends SaleInvoiceApiResponse {
     name?: string;
   };
   saleNote?: string;
+  vehicleNumber?: string;
   beforeTaxSubTotal?: string | number;
   beforeTaxDiscount1Amount?: string | number;
   beforeTaxDiscount2Amount?: string | number;
@@ -606,6 +608,28 @@ function InvoiceListPageContent() {
       fetchUserProfile();
     }
   }, [isInitialized]);
+
+  const handleWhatsApp = (id: string) => {
+    const invoice = invoices.find((i) => i.id === id);
+    if (!invoice) return;
+    const money = (v: unknown) => `₹${(Number(v) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const total = Number(invoice.totalAmount) || 0;
+    const balance = Number(invoice.balanceAmount) || 0;
+    const sent = openWhatsApp(
+      invoice.customerPhone,
+      fillMessage(getInvoiceMessage(), {
+        customer: invoice.customerName || "Customer",
+        store: printSettings?.printCompanyName || "Koduvali Furniture",
+        invoice: invoice.invoiceNumber,
+        date: new Date(invoice.invoiceDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+        items: (invoice.items || []).map((i) => `- ${i.itemName} x ${Number(i.quantity)}`).join("\n"),
+        total: money(total),
+        paid: money(total - balance),
+        balance: money(balance),
+      })
+    );
+    if (!sent) window.alert("This customer has no valid phone number for WhatsApp.");
+  };
 
   // Transform API data to table records
   const records: InvoiceRecord[] = useMemo(() => {
@@ -1457,6 +1481,7 @@ function InvoiceListPageContent() {
         balanceDue: Number(invoice.balanceAmount) || 0,
         paymentMode: paymentMethodDisplay,
         remarks: invoice.saleNote || "NA",
+        vehicleNumber: invoice.vehicleNumber,
         // Tax-related fields - use API values
         cgstAmount: cgstAmount,
         sgstAmount: sgstAmount,
@@ -1770,6 +1795,7 @@ function InvoiceListPageContent() {
                 userRole="staff" // change to Padmin to see delete
                 onDelete={handleDeleteClick}
                 onPrint={handlePrint}
+                onWhatsApp={handleWhatsApp}
               />
             </>
           )}

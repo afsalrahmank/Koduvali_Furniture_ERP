@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { DEFAULT_VEHICLES } from "../vehicles";
 import { computeDoc } from "./calc";
 
 export type Row = Record<string, any>;
 export type DemoDb = Record<string, any>;
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const DAY = 86400000;
 
 export const localDate = (d: Date) =>
@@ -63,7 +64,9 @@ const EMPLOYEES: [string, string, string][] = [
   ["Sameer Ali", "Store Manager", "manager"], ["Divya Krishnan", "Sales Executive", "sales_counter"],
   ["Midhun Das", "Sales Executive", "sales_counter"], ["Rasheed K", "Cashier", "cashier"], ["Asha Mathew", "Accountant", "accountant"],
 ];
-const EXPENSE_CATS = ["Rent", "Electricity", "Salaries", "Transport", "Tea & Refreshments", "Repairs"];
+const EXPENSE_CATS = ["Rent", "Electricity", "Salaries", "Transport", "Tea & Refreshments", "Repairs", "Bank Charges"];
+// Customers that buy as a business (index in CUSTOMERS)
+const BUSINESSES = [6, 10, 11, 14];
 
 const ACCOUNTS: [string, string, string, string][] = [
   ["1000", "Cash in Hand", "ASSET", "CASH"], ["1010", "Bank Account", "ASSET", "BANK"],
@@ -175,7 +178,7 @@ export function createSeed(now = new Date()): DemoDb {
   }));
   const customers: Row[] = CUSTOMERS.map(([n, city], i) => ({
     ...base(`cus-${i + 1}`, at(200 - i * 9)), customerCode: `CUS${String(i + 1).padStart(3, "0")}`, customerName: n,
-    phoneNumber: `90000000${String(i + 1).padStart(2, "0")}`, email: `customer${i + 1}@example.com`, gstin: "", address: "Demo Street", city,
+    phoneNumber: `90000000${String(i + 1).padStart(2, "0")}`, phoneNumber2: i % 3 ? "" : `90000001${String(i + 1).padStart(2, "0")}`, email: `customer${i + 1}@example.com`, gstin: BUSINESSES.includes(i) ? `32DEMOC${1000 + i}F1Z5` : "", address: "Demo Street", city,
     state: "Kerala", country: "India", pinCode: "673572", categories: [], types: [], openingBalanceAmount: 0, openingBalanceType: "debit",
   }));
   const employees: Row[] = EMPLOYEES.map(([n, job], i) => ({
@@ -214,10 +217,12 @@ export function createSeed(now = new Date()): DemoDb {
   const party = (c: Row) => ({ customerId: c.id, customerCode: c.customerCode, customerName: c.customerName, customerPhone: c.phoneNumber });
   const staff = (s: Row) => ({ salesmanId: s.id, salesmanCode: s.employeeCode, salesmanName: s.name });
   const methods = ["cash", "upi", "upi", "card", "cash", "check"];
+  /** Card and cheque money goes to the second bank, UPI to the main one. */
+  const split = (method: string, amount: number): Row => ({ method, amount, ...(method === "cash" ? {} : { bankAccountId: method === "upi" ? "bank-1" : "bank-2" }) });
   const pay = (total: number, part: number) => {
     const amount = Math.round(total * part);
     const method = pick(methods);
-    return amount > 0 ? { paymentMethods: [method], paymentBreakdown: [{ method, amount }], paidAmount: amount } : { paymentMethods: [], paymentBreakdown: [], paidAmount: 0 };
+    return amount > 0 ? { paymentMethods: [method], paymentBreakdown: [split(method, amount)], paidAmount: amount } : { paymentMethods: [], paymentBreakdown: [], paidAmount: 0 };
   };
 
   // ── Sales: busier in recent weeks, always a few for today ──
@@ -230,6 +235,8 @@ export function createSeed(now = new Date()): DemoDb {
     const body: Row = { ...party(pick(customers)), ...staff(pick(salesmen)), items: items(int(1, 3)), isTaxInclusive: true, gstType: "GST" };
     const total = computeDoc(body).totalAmount;
     const paid = pay(total, rand() < 0.72 ? 1 : pick([0, 0.3, 0.5]));
+    const gstin = customers.find((c) => c.id === body.customerId)!.gstin;
+    Object.assign(body, { billType: gstin ? "b2b" : "b2c", customerGstin: gstin, vehicleNumber: i % 2 ? "" : DEFAULT_VEHICLES[(i / 2) % DEFAULT_VEHICLES.length] });
     return { ...base(`sal-${i + 1}`, iso), invoiceNumber: `INV${String(i + 1).padStart(4, "0")}`, invoiceDate: iso, invoiceTime: iso, status: "confirmed", ...body, ...paid, initialPaid: paid.paidAmount, returnAmountApplied: 0 } as Row;
   });
 
@@ -244,7 +251,7 @@ export function createSeed(now = new Date()): DemoDb {
     const body: Row = { vendorId: vendor.id, vendorCode: vendor.vendorCode, ...staff(salesmen[0]), items: lines, isTaxInclusive: false, gstType: "GST" };
     const paid = pay(computeDoc(body).totalAmount, rand() < 0.6 ? 1 : pick([0, 0.4]));
     const n = purchases.length + 1;
-    purchases.push({ ...base(`pur-${n}`, iso), invoiceNumber: `PUR${String(n).padStart(4, "0")}`, reference: `BILL-${2400 + n}`, invoiceDate: iso, invoiceTime: iso, purchaseDate: iso, status: "confirmed", ...body, ...paid, initialPaid: paid.paidAmount, returnAmountApplied: 0 });
+    purchases.push({ ...base(`pur-${n}`, iso), invoiceNumber: `PUR${String(n).padStart(4, "0")}`, reference: `BILL-${2400 + n}`, invoiceDate: iso, invoiceTime: iso, purchaseDate: new Date(new Date(iso).getTime() - (n % 3) * 2 * DAY).toISOString(), status: "confirmed", ...body, ...paid, initialPaid: paid.paidAmount, returnAmountApplied: 0 });
   }
 
   // Opening stock is whatever makes today's stock level come out right
@@ -267,7 +274,7 @@ export function createSeed(now = new Date()): DemoDb {
       const n = out.length + 1;
       out.push({
         ...base(`pay-${kind}-${n}`, iso), paymentNumber: `${kind === "in" ? "PIN" : "POUT"}${String(n).padStart(4, "0")}`, amount, paymentMethod: method,
-        paymentMethods: [method], paymentBreakdown: [{ method, amount }], paymentDate: iso.slice(0, 10), paymentTime: iso, remarks: "",
+        paymentMethods: [method], paymentBreakdown: [split(method, amount)], paymentDate: iso.slice(0, 10), paymentTime: iso, remarks: "",
         ...(kind === "in" ? { customerId: d.customerId } : { vendorId: d.vendorId }),
         allocations: [{ id: `alloc-${kind}-${n}`, docId: d.id, allocatedAmount: amount }],
       });
@@ -293,7 +300,7 @@ export function createSeed(now = new Date()): DemoDb {
   const expense = (cat: number, amount: number, ago: number, who: string) => {
     const iso = at(ago); const n = expenses.length + 1;
     const method = pick(["cash", "upi"]);
-    expenses.push({ ...base(`exp-${n}`, iso), expenseNumber: `EXP${String(n).padStart(4, "0")}`, amount, categoryId: `exc-${cat}`, paymentMethod: method, paymentMethods: [method], paymentBreakdown: [{ method, amount }], paidAmount: amount, expenseDate: iso.slice(0, 10), expenseTime: iso, recipientName: who, recipientPhone: null, remarks: null, isRecurring: false });
+    expenses.push({ ...base(`exp-${n}`, iso), expenseNumber: `EXP${String(n).padStart(4, "0")}`, amount, categoryId: `exc-${cat}`, paymentMethod: method, paymentMethods: [method], paymentBreakdown: [split(method, amount)], paidAmount: amount, expenseDate: iso.slice(0, 10), expenseTime: iso, recipientName: who, recipientPhone: null, remarks: null, isRecurring: false });
   };
   for (let m = 5; m >= 0; m--) {
     expense(1, 25000, m * 30 + 3, "Building Owner"); expense(2, int(4200, 6800), m * 30 + 5, "KSEB"); expense(3, 42000, m * 30 + 2, "Staff");
@@ -311,7 +318,10 @@ export function createSeed(now = new Date()): DemoDb {
       openingBalanceType: ["ASSET", "EXPENSE"].includes(type) ? "DEBIT" : "CREDIT", parentId: null, description: null, updatedBy: null,
     })),
     mapping: { ...DEFAULT_MAPPING }, journals: [], sheetEntries: [],
-    bankAccounts: [{ id: "bank-1", accountName: "Main Account", bankName: "Demo Bank", accountNumber: "000000000000", accountHolderName: "Koduvali Furniture", accountType: "current", ifscCode: "DEMO0000001", branchName: "Koduvally", openingBalance: 500000, currentBalance: 500000, isActive: true, storeId: "demo-store" }],
+    bankAccounts: [{ id: "bank-1", accountName: "Main Account", bankName: "Demo Bank", accountNumber: "000000000000", accountHolderName: "Koduvali Furniture", accountType: "current", ifscCode: "DEMO0000001", branchName: "Koduvally", openingBalance: 300000, currentBalance: 300000, isActive: true, storeId: "demo-store" },
+      { id: "bank-2", accountName: "Second Account", bankName: "Sample Bank", accountNumber: "111111111111", accountHolderName: "Koduvali Furniture", accountType: "current", ifscCode: "DEMO0000002", branchName: "Kozhikode", openingBalance: 200000, currentBalance: 200000, isActive: true, storeId: "demo-store" }],
+    openingBalances: [["cash", 300000], ["bank-1", 300000], ["bank-2", 200000]].map(([accountId, amount]) => ({ id: `opb-${accountId}`, accountId, date: localDate(new Date(old)), amount, createdAt: old })),
+    transfers: [],
     settings: defaultSettings(now),
     numbers: {
       invoice: numberSetting("num-1", "INV", sales.length + 1), order: numberSetting("num-2", "SO", 7),

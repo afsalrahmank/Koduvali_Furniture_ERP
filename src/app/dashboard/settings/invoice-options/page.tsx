@@ -1,5 +1,7 @@
 "use client";
 
+import { VehicleListCard } from "./components/VehicleListCard";
+import { WhatsAppMessageCard } from "./components/WhatsAppMessageCard";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -3744,6 +3746,11 @@ export default function InvoiceOptionsPage() {
             )}
           </button>
         </div>
+      </div>
+
+      <div className="mb-8 mt-6 flex flex-col gap-6">
+        <VehicleListCard />
+        <WhatsAppMessageCard />
       </div>
 
       {/* Status Modal */}

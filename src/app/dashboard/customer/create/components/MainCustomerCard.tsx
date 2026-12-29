@@ -88,6 +88,17 @@ export function MainCustomerCard({
             onFieldBlur?.('phoneNumber', data.phoneNumber);
           }}
         />
+        <PhoneField
+          label="Second Phone Number (optional)"
+          value={data.phoneNumber2}
+          placeholder="Enter another phone number"
+          onChange={(value) => onChange('phoneNumber2', value)}
+          readOnly={readOnly}
+          error={errors.phoneNumber2}
+          isFocused={focusedFields.has('phoneNumber2')}
+          onFocus={() => onFieldFocus?.('phoneNumber2')}
+          onBlur={() => onFieldBlur?.('phoneNumber2', data.phoneNumber2)}
+        />
         <FormField
           label="Email ID"
           value={data.email}

@@ -112,7 +112,7 @@ export default function CustomersPage() {
             id: customer.id,
             customerId: customer.customerCode,
             customerName: customer.customerName,
-            phone: customer.phoneNumber || "N/A",
+            phone: [customer.phoneNumber, customer.phoneNumber2].filter(Boolean).join(" / ") || "N/A",
             purchaseCount: customer.numberOfPurchases || 0,
             totalPurchaseAmount: formatCurrency(customer.totalPurchaseAmount),
             lastPurchaseAmount: formatCurrency(customer.lastPurchaseAmount),

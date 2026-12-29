@@ -248,7 +248,7 @@ export default function HomeDashboard() {
 
         {/* Total sales */}
         <KpiMoney
-          title="Total Sales"
+          title="Total Sales (excl. GST)"
           loading={loading}
           value={sa?.sales_cost ?? 0}
           prev={prev === undefined ? undefined : prev?.salesCost ?? null}
@@ -288,7 +288,7 @@ function KpiMoney({ title, loading, value, prev, label, neutral }: {
     <div className={`${card} p-4 sm:p-5 lg:p-6 flex flex-col min-w-0 last:sm:max-xl:col-span-2`}>
       <p className="text-[13px] sm:text-[15px] font-semibold text-[#334155]">{title}</p>
       <div className="mt-3 flex items-center gap-3 min-w-0">
-        <div className="hidden sm:block"><IconBubble><Database className="w-5 h-5" /></IconBubble></div>
+        <div className="hidden sm:block xl:hidden 2xl:block"><IconBubble><Database className="w-5 h-5" /></IconBubble></div>
         {loading ? <Skeleton className="h-8 w-32" /> : <Money value={value} className="text-[18px] sm:text-[22px] xl:text-[24px] font-bold text-[#0F172A] truncate" />}
       </div>
       <div className="mt-2 min-h-5">
@@ -385,7 +385,7 @@ function InventoryCard({ loading, stock, stockSale }: { loading: boolean; stock:
   const margin = stockSale - stock;
   const rows = [
     { label: 'Stock Amount', hint: 'At purchase cost', value: stock },
-    { label: 'Stock Sale Amount', hint: 'At selling price', value: stockSale },
+    { label: 'Stock Sale Amount', hint: 'At selling price, excl. GST', value: stockSale },
   ];
   return (
     <div className={`${card} p-5 lg:p-6 flex flex-col`}>
@@ -451,7 +451,7 @@ function SettlementCard({ sale, purchase, periodLabel }: { sale: SettleData; pur
           <Link href="/dashboard/credit" className="flex items-center gap-4 mt-5 group">
             <IconBubble size="lg"><Sigma className="w-6 h-6" /></IconBubble>
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-[#64748B]">Total {tab === 'sale' ? 'sales' : 'purchases'}</p>
+              <p className="text-sm text-[#64748B]">{tab === 'sale' ? 'Sale' : 'Purchase'} bills to settle (incl. GST)</p>
               {!d ? <Skeleton className="h-8 w-40 mt-1" /> : <Money value={d.total} rupee={false} className="text-[28px] font-bold text-[#0F172A]" />}
             </div>
             <ChevronRight className="w-5 h-5 text-[#CBD5E1] group-hover:text-[#4F46E5] transition-colors" />
