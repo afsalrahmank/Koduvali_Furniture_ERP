@@ -324,7 +324,7 @@ export default function StockReviewPage() {
   return (
     <DashboardLayout>
       <DashboardHeader />
-      <div className="flex flex-col gap-6 pb-10 pr-7" style={{ fontFamily: 'DM Sans' }}>
+      <div className="flex flex-col gap-6 pb-10 lg:pr-7" style={{ fontFamily: 'DM Sans' }}>
         <div className="flex flex-col gap-4">
           <h1 className="text-[24px] font-bold text-[#1E293B] tracking-[-0.02em]" style={{ lineHeight: '1em' }}>Stock Review</h1>
         </div>

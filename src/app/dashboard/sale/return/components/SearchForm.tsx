@@ -181,7 +181,7 @@ export default function SearchForm({
           {/* Text field - Frame 345: gap 16px */}
           <div className="flex flex-col gap-4">
             {/* Search By Label and Buttons - Same Line */}
-            <div className="flex flex-row items-center gap-4">
+            <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-4">
               <label className="text-[#0F172A] font-semibold text-base leading-[21px] whitespace-nowrap">
                 Search By
               </label>
@@ -215,7 +215,7 @@ export default function SearchForm({
             </div>
 
             {/* Search Input Row - Frame 298: gap 16px, width 660px, height 48px */}
-            <form onSubmit={handleSubmit} className="flex flex-row items-center gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col items-stretch sm:flex-row sm:items-center gap-4">
               <div className="relative" style={{ width: '503px', height: '48px' }} ref={dropdownRef}>
                 <div className="relative">
                   <input

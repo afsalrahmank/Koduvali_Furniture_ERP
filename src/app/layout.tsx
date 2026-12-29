@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, Inter } from "next/font/google";
 import "./globals.css";
+import "./mobile.css";
 import HMRErrorHandler from "./components/HMRErrorHandler";
 import AuthInitializer from "@/components/AuthInitializer";
 import { AuthProvider } from "@/context/AuthContext";
+import PwaRuntime from "@/components/pwa/PwaRuntime";
 
 // Configure DM Sans as the main body font
 const dm_sans = DM_Sans({
@@ -20,6 +22,16 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Koduvali Furniture ERP",
   description: "Billing, inventory, sales and accounts for Koduvali Furniture",
+  applicationName: "Koduvali Furniture ERP",
+  appleWebApp: { capable: true, title: "Koduvali", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FFFFFF",
 };
 
 export default function RootLayout({
@@ -35,6 +47,7 @@ export default function RootLayout({
         <AuthProvider>
           <AuthInitializer />
           <HMRErrorHandler />
+          <PwaRuntime />
           {children}
         </AuthProvider>
       </body>

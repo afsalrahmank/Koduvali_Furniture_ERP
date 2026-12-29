@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Phone, Bell, LogOut, User, Store, PlusCircle, Plus, ShoppingBag, BookOpen, Users, Truck } from 'lucide-react';
 import PartyLedgerPicker from './PartyLedgerPicker';
+import MobileAppBar from './MobileAppBar';
 import { useRouter } from 'next/navigation';
 import { usePaymentModal } from '../context/PaymentModalContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -85,11 +86,12 @@ const DashboardHeader = () => {
   };
 
   return (
-    <div className="sticky top-0 z-20 bg-[#F6F7FB]/85 backdrop-blur-md py-4 sm:py-5 mb-2">
-      {/* Main Header Row */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-5">
+    <div className="sticky top-0 z-20 bg-[#F6F7FB]/85 backdrop-blur-md mb-4 lg:py-5 lg:mb-2">
+      <MobileAppBar />
+      {/* Main Header Row (desktop) */}
+      <div className="hidden lg:flex justify-between items-center gap-5">
         {/* Left Side - Greeting */}
-        <div className="flex flex-col pl-16 sm:pl-16 lg:pl-0">
+        <div className="flex flex-col">
           <span className="text-[13px] text-[#64748B] font-medium mb-0.5">{greeting} 👋</span>
           <h1
             className="text-xl sm:text-[17px] font-semibold text-[#0F172A] leading-tight"

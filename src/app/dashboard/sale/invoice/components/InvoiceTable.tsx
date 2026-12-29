@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowDownUp, Eye, Printer } from "lucide-react";
 import type { InvoiceRecord } from "../types/invoiceTypes";
+import MobileListCard from "@/components/MobileListCard";
 
 interface InvoiceTableProps {
   records: InvoiceRecord[];
@@ -44,7 +45,42 @@ export function InvoiceTable({
   }
 
   return (
-    <div className="flex flex-col gap-6 overflow-x-auto">
+    <>
+    {/* Phones */}
+    <div className="md:hidden">
+      {records.map((record) => (
+        <MobileListCard
+          key={record.id}
+          onClick={() => router.push(getInvoiceDetailHref(record.id))}
+          title={record.customerName || record.customerPhone}
+          subtitle={`${record.invoiceNumber} · ${record.date}`}
+          amount={record.total}
+          badge={
+            <span className={`rounded-full border px-2 text-[11px] font-medium leading-5 ${record.paymentStatus === "Paid"
+                    ? "border-[#10B981]/60 bg-[rgba(16,185,129,0.1)] text-[#047857]"
+                    : record.paymentStatus === "Partial"
+                    ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                    : "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"}`}>{record.status?.toLowerCase() === "draft" ? `Draft · ${record.paymentStatus}` : record.paymentStatus}</span>
+          }
+          details={[{ label: "Balance due", value: record.balanceDue, danger: Number(String(record.balanceDue ?? 0).replace(/[^0-9.-]/g, "")) > 0 }]}
+          actions={
+            <>
+              <button type="button" aria-label="Print" className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => (onPrint ? onPrint(record.id) : window.print())}>
+                <Printer size={18} />
+              </button>
+              {record.status?.toLowerCase() === "draft" && onDelete && (
+                <button type="button" aria-label="Delete" className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => onDelete(record.id, record.invoiceNumber)}>
+                  <Image src="/trash.svg" alt="" width={18} height={18} />
+                </button>
+              )}
+            </>
+          }
+        />
+      ))}
+    </div>
+
+    {/* Tablets and desktop */}
+    <div className="hidden md:flex flex-col gap-6 overflow-x-auto">
       {/* Header */}
       <div
         className={`grid w-full items-center gap-6 text-[14px] font-medium text-[#94A3B8] tracking-[-0.02em] leading-[16px] ${GRID_TEMPLATE}`}
@@ -192,5 +228,6 @@ export function InvoiceTable({
         ))}
       </div>
     </div>
+    </>
   );
 }

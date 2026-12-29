@@ -24,7 +24,7 @@ export const FooterActions: React.FC<FooterActionsProps> = ({
   // Read-only mode: Show Cancel, Edit, Print
   if (mode === 'readonly') {
     return (
-      <div className="flex justify-center items-center gap-6 w-full">
+      <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:justify-center sm:items-center sm:gap-6 w-full">
         <button
           onClick={onCancel}
           disabled={isLoading}
@@ -56,7 +56,7 @@ export const FooterActions: React.FC<FooterActionsProps> = ({
 
   // Edit mode: Show Cancel, Save as Draft, Save and Print
   return (
-    <div className="flex justify-center items-center gap-6 w-full">
+    <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:justify-center sm:items-center sm:gap-6 w-full">
       <button
         onClick={onCancel}
         disabled={isLoading}

@@ -352,7 +352,7 @@ const PurchaseHeaderBase: React.FC<PurchaseHeaderProps> = ({
   return (
     <div className="flex flex-col justify-center gap-6">
       {/* Type, Date and Time Row */}
-      <div className="flex justify-between items-start">
+      <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-start">
         {/* Type Selector */}
         <div className="flex justify-between items-center w-[495px]">
           <div className="h-[27px] flex items-center">
@@ -410,7 +410,7 @@ const PurchaseHeaderBase: React.FC<PurchaseHeaderProps> = ({
         </div>
 
         {/* Date and Time Display - Two Lines, Right Aligned */}
-        <div className="flex flex-col gap-3 items-end min-w-[200px]">
+        <div className="flex flex-col gap-1 md:gap-3 md:items-end min-w-[200px]">
           <div className="flex items-center gap-2">
             <span className="text-[#0F172A] font-medium text-base leading-[21px]">Date :</span>
             <span className="text-[#64748B] font-semibold text-base leading-[21px]">{currentDate}</span>

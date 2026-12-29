@@ -111,6 +111,13 @@ Three sub-pages (sales, salesperson, purchase) backed by 17 REST endpoints. All 
 
 **Settings** — Nested under `/dashboard/settings/` with sub-routes for general, invoice, purchase, sale, quotation, barcode, and user/role management.
 
+### PWA and mobile shell
+
+- `src/app/manifest.ts`, `public/sw.js`, `public/offline.html`, icons in `public/pwa/` (plus `src/app/apple-icon.png`). The service worker registers in production builds only and caches nothing but the offline page: never cache pages or API data in it.
+- Install prompt and online state: `src/lib/pwa.ts` (`useInstallMode`, `promptInstall`, `useIsOnline`).
+- Below 1024px, `DashboardHeader` shows `MobileAppBar` and `DashboardLayout` shows `MobileTabBar` (hidden on routes ending in `/new` or `/create`). From 1024px up the desktop header and sidebar are used.
+- `src/app/mobile.css` relaxes fixed desktop widths inside `.app-main` on small screens. Main lists use `MobileListCard` below 768px and the normal table above.
+
 ### Styling
 
 - **Tailwind CSS 4** for inline utilities

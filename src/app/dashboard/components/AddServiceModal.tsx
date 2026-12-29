@@ -477,12 +477,12 @@ export const AddServiceModal: React.FC<AddServiceModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center"
+      className="fixed inset-0 flex items-end lg:items-center justify-center"
       style={{ backgroundColor: "rgba(0,0,0,0.5)", zIndex: 9999 }}
       onClick={onClose}
     >
       <div
-        className="relative w-full bg-white rounded-2xl shadow-xl overflow-visible"
+        className="relative w-full bg-white rounded-t-3xl lg:rounded-2xl shadow-xl max-lg:max-h-[90dvh] max-lg:overflow-y-auto lg:overflow-visible pb-[env(safe-area-inset-bottom)]"
         style={{ maxWidth: "820px" }}
         onClick={(e) => e.stopPropagation()}
       >

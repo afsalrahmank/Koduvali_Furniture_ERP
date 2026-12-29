@@ -10,14 +10,12 @@ interface InvoiceSummaryCardsProps {
 
 export function InvoiceSummaryCards({ cards }: InvoiceSummaryCardsProps) {
   return (
-    <div className="flex flex-wrap gap-6">
+    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6">
       {cards.map((card, index) => (
         <div
           key={index}
-          className="flex items-center gap-4 rounded-2xl p-4"
+          className="flex items-center gap-4 rounded-2xl p-4 w-full sm:w-[337px] h-[80px] sm:h-[97px]"
           style={{
-            width: '337px',
-            height: '97px',
             background: card.background,
           }}
         >

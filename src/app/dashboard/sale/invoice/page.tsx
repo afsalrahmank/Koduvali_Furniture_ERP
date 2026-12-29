@@ -1585,11 +1585,11 @@ function InvoiceListPageContent() {
       <div className="flex flex-col gap-6 pb-10">
         {/* Title and Period Filters */}
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
             <h2 className="text-[26px] font-bold text-[#0F172A]">
               Sale Invoice
             </h2>
-            <div className="flex items-center gap-4">
+            <div className="flex max-w-full items-center gap-4 overflow-x-auto no-scrollbar">
               <div className="flex items-center gap-2">
                 {periodFilters.map((period) => (
                   <button

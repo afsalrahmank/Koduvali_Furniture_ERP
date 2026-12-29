@@ -8,6 +8,7 @@ import { usePaymentModal } from "../context/PaymentModalContext";
 import { PaymentModal } from "./PaymentModal";
 import { AddServiceModal } from "./AddServiceModal";
 import DemoBar from "./DemoBar";
+import MobileTabBar from "./MobileTabBar";
 
 const DashboardLayoutContent = ({
   children,
@@ -20,19 +21,23 @@ const DashboardLayoutContent = ({
   const { isCollapsed } = useSidebar();
   const { isOpen, modalType, closeModal } = usePaymentModal();
 
+  // Forms use the whole screen on phones: no tabs to tap by accident mid-entry
+  const showTabs = !/\/(new|create)$/.test(pathname);
+
   // TODO: Replace with actual user data from authentication context
   const currentUserTier = "premium"; // Default to premium to show all options
   const currentUserRole = "admin"; // Default role
 
   return (
-    <div className="flex h-screen bg-[#F6F7FB] font-sans">
+    <div className="app-shell flex h-dvh bg-[#F6F7FB] font-sans" data-tabs={showTabs ? "on" : "off"}>
+      {showTabs && <MobileTabBar />}
       <Sidebar
         currentPath={pathname}
         userTier={currentUserTier}
         userRole={currentUserRole}
       />
       <main
-        className={`flex-1 overflow-auto transition-all duration-300 ease-out relative ${isCollapsed ? "lg:ml-[76px]" : "lg:ml-[264px]"
+        className={`app-main flex-1 min-w-0 overflow-auto transition-all duration-300 ease-out relative ${isCollapsed ? "lg:ml-[76px]" : "lg:ml-[264px]"
           }`}
       >
         <DemoBar />

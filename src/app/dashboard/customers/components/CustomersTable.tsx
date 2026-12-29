@@ -4,6 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { BarChart3, Edit, Trash2, ArrowDownUp } from 'lucide-react';
 import type { CustomerRecord } from '../types/customerTypes';
+import MobileListCard from "@/components/MobileListCard";
 
 interface CustomersTableProps {
   customers: CustomerRecord[];
@@ -35,7 +36,36 @@ export function CustomersTable({ customers, emptyMessage, onReportClick, onDelet
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+    {/* Phones */}
+    <div className="md:hidden">
+      {customers.map((customer) => (
+        <MobileListCard
+          key={customer.id}
+          onClick={() => handleRowClick(customer)}
+          title={customer.customerName}
+          subtitle={[customer.phone, customer.customerId].filter(Boolean).join(" · ")}
+          amount={customer.totalPurchaseAmount}
+          details={[
+            { label: "Purchases", value: customer.purchaseCount },
+            { label: "Last purchase", value: customer.lastPurchaseDate },
+          ]}
+          actions={
+            <>
+              <button type="button" aria-label="View Report" className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => onReportClick?.(customer)}>
+                <BarChart3 size={18} />
+              </button>
+              <button type="button" aria-label="Delete" className="flex h-11 w-11 items-center justify-center disabled:opacity-50" onClick={() => onDeleteClick?.(customer)}>
+                <Trash2 size={18} />
+              </button>
+            </>
+          }
+        />
+      ))}
+    </div>
+
+    {/* Tablets and desktop */}
+    <div className="hidden md:flex flex-col gap-6">
       {/* Header */}
       <div
         className={`grid w-full items-center gap-6 text-[14px] font-medium text-[#94A3B8] tracking-[-0.02em] leading-[16px] ${GRID_TEMPLATE}`}
@@ -134,6 +164,7 @@ export function CustomersTable({ customers, emptyMessage, onReportClick, onDelet
         ))}
       </div>
     </div>
+    </>
   );
 }
 

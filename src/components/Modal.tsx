@@ -33,11 +33,11 @@ export const Modal: React.FC<ModalProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 py-8 px-4 transition-opacity duration-300 overflow-y-auto"
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/50 pt-12 sm:py-8 sm:px-4 transition-opacity duration-300 overflow-y-auto"
             onClick={onClose}
         >
             <div
-                className="relative w-full rounded-2xl bg-white p-8 shadow-xl transition-all duration-300 transform scale-100 animate-slide-down my-auto"
+                className="relative w-full rounded-t-3xl sm:rounded-2xl bg-white p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] sm:p-8 shadow-xl transition-all duration-300 transform scale-100 animate-slide-down mt-auto sm:my-auto"
                 style={{ maxWidth }}
                 onClick={(e) => e.stopPropagation()}
             >

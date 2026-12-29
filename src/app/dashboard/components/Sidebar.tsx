@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  X, PanelLeft, Menu, ChevronDown, LayoutGrid, ShoppingCart, PackageOpen, BarChart3, Landmark,
+  X, PanelLeft, ChevronDown, LayoutGrid, ShoppingCart, PackageOpen, BarChart3, Landmark,
   CreditCard, Boxes, Wallet, Settings, PlayCircle, type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -44,10 +44,9 @@ const Sidebar: React.FC<SidebarProps> = ({
   userTier = 'premium',
   currentPath: currentPathProp = '/dashboard'
 }) => {
-  const { isCollapsed, toggleCollapse, setIsCollapsed } = useSidebar();
+  const { isCollapsed, toggleCollapse, setIsCollapsed, isMobileMenuOpen, setIsMobileMenuOpen } = useSidebar();
   const { store } = useAuth();
   const pathname = usePathname();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const [isMobile, setIsMobile] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<{ label: string, top: number } | null>(null);
@@ -343,19 +342,10 @@ const Sidebar: React.FC<SidebarProps> = ({
         onClick={() => setIsMobileMenuOpen(false)}
       />
 
-      {/* Mobile Toggle Button */}
-      <button
-        className="fixed top-4 left-4 z-50 lg:hidden rounded-xl p-2.5 shadow-sm border border-[#E2E8F0] bg-white text-[#0F172A]"
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-      >
-        {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-      </button>
-
       {/* Sidebar */}
       <aside
-        className={`${isEffectiveCollapsed ? 'lg:w-[76px]' : 'lg:w-[264px]'} w-[264px] bg-white border-r border-[#EEF0F4] h-screen fixed left-0 top-0 z-40 flex flex-col transition-all duration-300 ease-out ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        className={`${isEffectiveCollapsed ? 'lg:w-[76px]' : 'lg:w-[264px]'} w-[264px] bg-white border-r border-[#EEF0F4] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] fixed left-0 top-0 z-40 flex flex-col transition-all duration-300 ease-out ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible lg:translate-x-0'
         }`}
       >
         {/* Brand */}
@@ -376,6 +366,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                 aria-label="Collapse sidebar"
               >
                 <PanelLeft size={17} />
+              </button>
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="lg:hidden -mr-2 flex w-11 h-11 items-center justify-center rounded-full text-[#64748B] active:bg-[#F1F5F9]"
+                aria-label="Close menu"
+              >
+                <X size={20} />
               </button>
             </>
           )}
