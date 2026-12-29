@@ -7,6 +7,7 @@ import DashboardLayout from "../../components/DashboardLayout";
 import DashboardHeader from "../../components/DashboardHeader";
 import Switcher1 from "@/components/Switcher1";
 import BarcodePreview from "./components/BarcodePreview";
+import { DEFAULT_STICKER_DIMS, rowLayout, StickerDims } from "@/lib/barcodeSticker";
 import { createBarcodeSettings, updateBarcodeSettings, getBarcodeSettings, BarcodeSettingsUpdateRequest, BarcodeSettingsRequest, BarcodeTitle } from "./services/barcodeSettingsApi";
 import { getPrintSettings, createPrintSettings, updatePrintSettings } from "./services/barcodePrintSettingsApi";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,8 +17,7 @@ type SearchOption = "Barcode" | "Itemcode" | "Itemname";
 
 export default function BarcodeOptionsPage() {
   const { isInitialized } = useAuthContext();
-  const { store: _store } = useAuth();
-  void _store; // Store is available for future use
+  const { store } = useAuth();
   const [activeTab, setActiveTab] = useState<"search" | "settings" | "print">("search");
 
   // Barcode Print Settings state
@@ -28,6 +28,8 @@ export default function BarcodeOptionsPage() {
   const [fontSizeBase, setFontSizeBase] = useState("9");        // px
   const [fontSizeMin, setFontSizeMin] = useState("7");          // px
   const [fontSizeMode, setFontSizeMode] = useState<"dynamic" | "fixed">("dynamic");
+  const [barcodeNumberSize, setBarcodeNumberSize] = useState("0"); // px, 0 = automatic
+  const [hasSavedNumberSize, setHasSavedNumberSize] = useState(false);
   const [marginTop, setMarginTop] = useState("0");             // mm
   const [marginBottom, setMarginBottom] = useState("0");       // mm
   const [marginLeft, setMarginLeft] = useState("0");           // mm
@@ -346,6 +348,10 @@ export default function BarcodeOptionsPage() {
           if (printData.fontSize != null) setFontSizeBase(String(printData.fontSize));
           if (printData.fontSizeMin != null) setFontSizeMin(String(printData.fontSizeMin));
           if (printData.fontSizeMode) setFontSizeMode(printData.fontSizeMode);
+          if (printData.barcodeNumberSize != null) {
+            setBarcodeNumberSize(String(printData.barcodeNumberSize));
+            setHasSavedNumberSize(true);
+          }
           if (printData.marginTop != null) setMarginTop(String(printData.marginTop));
           if (printData.marginBottom != null) setMarginBottom(String(printData.marginBottom));
           if (printData.marginLeft != null) setMarginLeft(String(printData.marginLeft));
@@ -401,6 +407,58 @@ export default function BarcodeOptionsPage() {
     return barcode.trim() || "255497";
   };
 
+  // The print settings as entered: used by the previews and by Save.
+  const stickerDims: StickerDims = {
+    labelWidth: parseFloat(stickerWidth) || DEFAULT_STICKER_DIMS.labelWidth,
+    labelHeight: parseFloat(stickerHeight) || DEFAULT_STICKER_DIMS.labelHeight,
+    stickersPerRow: parseInt(stickersPerRow) || DEFAULT_STICKER_DIMS.stickersPerRow,
+    pageWidth: parseFloat(pageWidth) || DEFAULT_STICKER_DIMS.pageWidth,
+    fontSize: parseFloat(fontSizeBase) || DEFAULT_STICKER_DIMS.fontSize,
+    fontSizeMin: parseFloat(fontSizeMin) || DEFAULT_STICKER_DIMS.fontSizeMin,
+    fontSizeMode,
+    barcodeNumberSize: parseFloat(barcodeNumberSize) || 0,
+    marginTop: parseFloat(marginTop) || 0,
+    marginBottom: parseFloat(marginBottom) || 0,
+    marginLeft: parseFloat(marginLeft) || 0,
+    marginRight: parseFloat(marginRight) || 0,
+    horizontalGap: parseFloat(horizontalGap) || 0,
+    verticalGap: parseFloat(verticalGap) || 0,
+    orientation,
+    leftMarginTop: parseFloat(leftMarginTop) || 0,
+    leftMarginBottom: parseFloat(leftMarginBottom) || 0,
+    leftMarginLeft: parseFloat(leftMarginLeft) || 0,
+    leftMarginRight: parseFloat(leftMarginRight) || 0,
+    rightMarginTop: parseFloat(rightMarginTop) || 0,
+    rightMarginBottom: parseFloat(rightMarginBottom) || 0,
+    rightMarginLeft: parseFloat(rightMarginLeft) || 0,
+    rightMarginRight: parseFloat(rightMarginRight) || 0,
+  };
+  const stickerRow = rowLayout(stickerDims);
+
+  // The sticker content as entered in Barcode Settings, for the previews.
+  const previewSettings: BarcodeSettingsUpdateRequest = {
+    totalLength: 0,
+    prefix,
+    suffix,
+    padWith: "0",
+    charset: "",
+    uniquenessGlobal: true,
+    allowManual: false,
+    autoChecksum: false,
+    barcodeTitles: [
+      ...(title1 && title1Option ? [{ ifTitle1: true, title1: title1Option, size1: parseFloat(title1Size) || 0 }] : []),
+      ...(title21 ? [{ ifTitle2: true, title2: title21Column || "Title 2", size2: parseFloat(title21Size) || 0 }] : []),
+      ...(title22 ? [{ ifTitle3: true, title3: title22Column || "Title 3", size3: parseFloat(title22Size) || 0 }] : []),
+      ...(title23 ? [{ ifTitle4: true, title4: title23Column || "Title 4", size4: parseFloat(title23Size) || 0 }] : []),
+      ...(title31 ? [{ ifTitle5: true, title5: title31Column || "Title 5", size5: parseFloat(title31Size) || 0 }] : []),
+      ...(title32 ? [{ ifTitle6: true, title6: title32Column || "Title 6", size6: parseFloat(title32Size) || 0 }] : []),
+      ...(title33 ? [{ ifTitle7: true, title7: title33Column || "Title 7", size7: parseFloat(title33Size) || 0 }] : []),
+    ],
+    ifBillCodeCost: billCostCode,
+    billCodeProperties,
+    applicableTo,
+  };
+
   const handleSaveSettings = async () => {
     if (isSaving) return;
 
@@ -408,36 +466,17 @@ export default function BarcodeOptionsPage() {
     if (activeTab === 'print') {
       setIsSaving(true);
       try {
-        const payload = {
-          labelWidth: parseFloat(stickerWidth) || 38,
-          labelHeight: parseFloat(stickerHeight) || 20,
-          stickersPerRow: parseInt(stickersPerRow) || 2,
-          pageWidth: parseFloat(pageWidth) || 85,
-          fontSize: parseFloat(fontSizeBase) || 9,
-          fontSizeMin: parseFloat(fontSizeMin) || 7,
-          fontSizeMode,
-          marginTop: parseFloat(marginTop) || 0,
-          marginBottom: parseFloat(marginBottom) || 0,
-          marginLeft: parseFloat(marginLeft) || 0,
-          marginRight: parseFloat(marginRight) || 0,
-          horizontalGap: parseFloat(horizontalGap) || 0,
-          verticalGap: parseFloat(verticalGap) || 0,
-          orientation,
-          leftMarginTop: parseFloat(leftMarginTop) || 0,
-          leftMarginBottom: parseFloat(leftMarginBottom) || 0,
-          leftMarginLeft: parseFloat(leftMarginLeft) || 0,
-          leftMarginRight: parseFloat(leftMarginRight) || 0,
-          rightMarginTop: parseFloat(rightMarginTop) || 0,
-          rightMarginBottom: parseFloat(rightMarginBottom) || 0,
-          rightMarginLeft: parseFloat(rightMarginLeft) || 0,
-          rightMarginRight: parseFloat(rightMarginRight) || 0,
-        };
+        // Sent only once it has been used, so untouched settings keep their saved shape.
+        const { barcodeNumberSize: numberSize, ...rest } = stickerDims;
+        const sendNumberSize = numberSize > 0 || hasSavedNumberSize;
+        const payload = sendNumberSize ? { ...rest, barcodeNumberSize: numberSize } : rest;
         if (hasPrintSettings) {
           await updatePrintSettings(payload);
         } else {
           await createPrintSettings(payload);
           setHasPrintSettings(true);
         }
+        setHasSavedNumberSize(sendNumberSize);
         showSnackbar('Print settings saved successfully!', 'success');
       } catch (error) {
         const msg = error instanceof Error ? error.message : 'Unknown error';
@@ -1778,48 +1817,9 @@ export default function BarcodeOptionsPage() {
                         <div className="w-full min-h-[283px] flex items-center justify-center">
                           <BarcodePreview
                             barcodeValue={getBarcodeFormat()}
-                            showTitle1={title1}
-                            showTitle21={title21}
-                            showTitle22={title22}
-                            showTitle23={title23}
-                            showTitle31={title31}
-                            showTitle32={title32}
-                            showTitle33={title33}
-                            showBillCostCode={billCostCode}
-                            title1Input={title1Option || (typeof window !== 'undefined' ? localStorage.getItem('barcode_title1_option') || '' : '') || ''}
-                            title21Column={title21Column}
-                            title22Column={title22Column}
-                            title23Column={title23Column}
-                            title31Column={title31Column}
-                            title32Column={title32Column}
-                            title33Column={title33Column}
-                            marginTop={parseFloat(marginTop) || 0}
-                            marginBottom={parseFloat(marginBottom) || 0}
-                            marginLeft={parseFloat(marginLeft) || 0}
-                            marginRight={parseFloat(marginRight) || 0}
-                            orientation={orientation}
-                            leftMarginTop={parseFloat(leftMarginTop) || 0}
-                            leftMarginBottom={parseFloat(leftMarginBottom) || 0}
-                            leftMarginLeft={parseFloat(leftMarginLeft) || 0}
-                            leftMarginRight={parseFloat(leftMarginRight) || 0}
-                            rightMarginTop={parseFloat(rightMarginTop) || 0}
-                            rightMarginBottom={parseFloat(rightMarginBottom) || 0}
-                            rightMarginLeft={parseFloat(rightMarginLeft) || 0}
-                            rightMarginRight={parseFloat(rightMarginRight) || 0}
-                            fontSizeBase={parseFloat(fontSizeBase) || 9}
-                            fontSizeMin={parseFloat(fontSizeMin) || 7}
-                            billCodeProperties={billCodeProperties}
-                            horizontalGap={parseFloat(horizontalGap) || 0}
-                            applicableTo={applicableTo}
-                            size1={parseFloat(title1Size) || 0}
-                            size2={parseFloat(title21Size) || 0}
-                            size3={parseFloat(title22Size) || 0}
-                            size4={parseFloat(title23Size) || 0}
-                            size5={parseFloat(title31Size) || 0}
-                            size6={parseFloat(title32Size) || 0}
-                            size7={parseFloat(title33Size) || 0}
-                            labelWidth={parseFloat(stickerWidth) || 38}
-                            labelHeight={parseFloat(stickerHeight) || 20}
+                            settings={previewSettings}
+                            dims={stickerDims}
+                            storeName={store?.storeName || "Company Name"}
                           />
                         </div>
                       ) : (
@@ -2172,6 +2172,32 @@ export default function BarcodeOptionsPage() {
                       <div className="w-full h-px bg-[#94A3B8]/60" />
                     </div>
 
+                    {/* Barcode number size */}
+                    <div className="flex flex-col gap-1">
+                      <label
+                        htmlFor="barcodeNumberSize"
+                        className="text-base font-semibold text-[#1E293B] tracking-[-0.02em]"
+                        style={{ fontFamily: "DM Sans", lineHeight: "1.302em" }}
+                      >
+                        Barcode Number Size (px)
+                      </label>
+                      <input
+                        id="barcodeNumberSize"
+                        type="number"
+                        value={barcodeNumberSize}
+                        onChange={(e) => setBarcodeNumberSize(e.target.value)}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        min="0"
+                        max="80"
+                        placeholder="0"
+                        className="w-full h-12 rounded-[14px] bg-[rgba(217,217,217,0.16)] px-6 text-base text-[#1E293B] placeholder:text-[#94A3B8] outline-none transition-all duration-200 focus:ring-2 focus:ring-[#4F46E5]/20"
+                        style={{ fontFamily: "DM Sans" }}
+                      />
+                      <p className="text-xs text-[#94A3B8]" style={{ fontFamily: "DM Sans" }}>
+                        The number printed under the bars. 0 = automatic (large, follows the font size below). It never grows past the sticker edge.
+                      </p>
+                    </div>
+
                     {/* Font size mode */}
                     <div className="flex flex-col gap-2">
                       <label className="flex items-center gap-3 cursor-pointer group">
@@ -2300,182 +2326,48 @@ export default function BarcodeOptionsPage() {
                       className="text-sm text-[#94A3B8] leading-4 tracking-[-0.02em]"
                       style={{ fontFamily: "DM Sans" }}
                     >
-                      Visual representation at 3× scale
+                      One sticker exactly as it prints, enlarged
                     </p>
                   </div>
 
                   {/* Sticker visual preview */}
                   {(() => {
-                    const wMm = Math.max(5, parseFloat(stickerWidth) || 38);
-                    const hMm = Math.max(5, parseFloat(stickerHeight) || 20);
-                    // render at 3px per mm so it's visible in the panel
-                    const scale = 3;
-                    const wPx = wMm * scale;
-                    const hPx = hMm * scale;
-                    const perRow = Math.max(1, parseInt(stickersPerRow) || 2);
-                    const pgW = Math.max(wMm, parseFloat(pageWidth) || 85);
-                    const userHGap = parseFloat(horizontalGap) || 0;
-                    const userVGap = parseFloat(verticalGap) || 0;
-                    const mLeft = parseFloat(marginLeft) || 0;
-                    const mRight = parseFloat(marginRight) || 0;
-                    const mLeftPx = mLeft * scale;
-                    const mRightPx = mRight * scale;
-                    const innerW = pgW - mLeft - mRight;
-
-                    const autoGap = perRow > 1 ? Math.max(0, (innerW - wMm * perRow) / (perRow - 1)) : 0;
-                    const hGapMm = userHGap || autoGap;
-                    const gapPx = hGapMm * scale;
-                    const pgWpx = pgW * scale;
-                    const clampedPgWpx = Math.min(pgWpx, 420); // cap for panel
-                    const displayScale = clampedPgWpx / pgWpx;
+                    const { labelWidth: wMm, labelHeight: hMm, pageWidth: pgW } = stickerDims;
+                    const { perRow, gap, side } = stickerRow;
+                    // Whole page width drawn to fit the panel
+                    const scale = Math.min(5, 420 / pgW);
 
                     return (
                       <div className="flex flex-col gap-4">
-                        {/* Sticker card */}
-                        <div
-                          className="relative bg-white border-2 border-dashed border-[#4F46E5]/50 rounded-lg flex items-stretch overflow-hidden"
-                          style={{
-                            width: `${wPx}px`,
-                            height: `${hPx}px`,
-                            minWidth: `${wPx}px`,
-                            fontFamily: "DM Sans",
-                            padding: `${(parseFloat(marginTop) || 0) * scale}px ${(parseFloat(marginRight) || 0) * scale}px ${(parseFloat(marginBottom) || 0) * scale}px ${(parseFloat(marginLeft) || 0) * scale}px`,
-                            boxSizing: "border-box",
-                          }}
-                        >
-                          {orientation === "double" ? (
-                            <>
-                              {/* Left column preview */}
-                              <div
-                                style={{
-                                  flex: 1,
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  justifyContent: "center",
-                                  gap: "2px",
-                                  borderRight: "1px dashed #94A3B8/40",
-                                  padding: `${(parseFloat(leftMarginTop) || 0) * scale}px ${(parseFloat(leftMarginRight) || 0) * scale}px ${(parseFloat(leftMarginBottom) || 0) * scale}px ${(parseFloat(leftMarginLeft) || 0) * scale}px`,
-                                  overflow: "hidden"
-                                }}
-                              >
-                                <div style={{ height: "4px", width: "80%", background: "#000000", opacity: 0.1, borderRadius: "1px" }} />
-                                <div style={{ height: "6px", width: "60%", background: "#000000", opacity: 0.2, borderRadius: "1px" }} />
-                                <div style={{ height: "4px", width: "40%", background: "#000000", opacity: 0.1, borderRadius: "1px" }} />
-                              </div>
-                              {/* Right column preview */}
-                              <div
-                                style={{
-                                  flex: 1,
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  padding: `${(parseFloat(rightMarginTop) || 0) * scale}px ${(parseFloat(rightMarginRight) || 0) * scale}px ${(parseFloat(rightMarginBottom) || 0) * scale}px ${(parseFloat(rightMarginLeft) || 0) * scale}px`,
-                                  overflow: "hidden"
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: "90%",
-                                    height: `${Math.max(8, hPx * 0.3)}px`,
-                                    background: "repeating-linear-gradient(90deg,#000 0px,#000 1.5px,#fff 1.5px,#fff 3px)",
-                                    borderRadius: "1px"
-                                  }}
-                                />
-                                <div style={{ fontSize: "6px", fontWeight: 700, color: "#1E293B", marginTop: "1px" }}>1234567</div>
-                              </div>
-                            </>
-                          ) : (
-                            <div className="w-full flex flex-col items-center justify-center">
-                              {/* Barcode dummy */}
-                              <div
-                                style={{
-                                  width: "80%",
-                                  height: `${Math.max(8, hPx * 0.4)}px`,
-                                  background: "repeating-linear-gradient(90deg,#000 0px,#000 2px,#fff 2px,#fff 4px)",
-                                  borderRadius: "1px",
-                                }}
-                              />
-                              <div
-                                style={{
-                                  fontSize: `${Math.max(fontSizeMode === "fixed" ? parseFloat(fontSizeBase) || 9 : parseFloat(fontSizeMin) || 7, 6)}px`,
-                                  color: "#1E293B",
-                                  marginTop: "2px",
-                                  letterSpacing: "0.05em",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                1234567890
-                              </div>
-                            </div>
-                          )}
-                          {/* dimension label */}
-                          <div
-                            style={{
-                              position: "absolute",
-                              bottom: "-20px",
-                              left: "50%",
-                              transform: "translateX(-50%)",
-                              fontSize: "10px",
-                              color: "#64748B",
-                              whiteSpace: "nowrap",
-                              fontFamily: "DM Sans",
-                            }}
-                          >
-                            {wMm} mm × {hMm} mm
-                          </div>
-                        </div>
+                        <BarcodePreview
+                          barcodeValue={getBarcodeFormat()}
+                          settings={previewSettings}
+                          dims={stickerDims}
+                          storeName={store?.storeName || "Company Name"}
+                        />
+                        <p className="text-xs text-[#64748B]" style={{ fontFamily: "DM Sans" }}>
+                          {wMm} mm × {hMm} mm. Enter the size of your real sticker: a taller sticker leaves more room for the bars and number.
+                        </p>
 
                         {/* Page row layout */}
-                        <div className="mt-8 flex flex-col gap-2">
+                        <div className="mt-2 flex flex-col gap-2">
                           <p className="text-sm font-semibold text-[#1E293B]" style={{ fontFamily: "DM Sans" }}>
                             Row layout on {pgW} mm page
                           </p>
                           <div
-                            className="relative bg-[#F9F9F9] border border-[#94A3B8]/40 rounded-lg overflow-x-auto"
-                            style={{ padding: "8px" }}
+                            className="bg-[#F6F7FB] border border-[#94A3B8]/40 rounded-lg overflow-hidden py-2 flex"
+                            style={{ width: `${pgW * scale}px`, paddingLeft: `${side * scale}px`, gap: `${gap * scale}px` }}
                           >
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "flex-end",
-                                gap: `${gapPx * displayScale}px`,
-                                width: `${clampedPgWpx}px`,
-                                paddingLeft: `${mLeftPx * displayScale}px`,
-                                paddingRight: `${mRightPx * displayScale}px`,
-                              }}
-                            >
-                              {Array.from({ length: perRow }).map((_, i) => (
-                                <div
-                                  key={i}
-                                  style={{
-                                    width: `${wPx * displayScale}px`,
-                                    height: `${hPx * displayScale}px`,
-                                    background: "white",
-                                    border: "1.5px dashed #4F46E5",
-                                    borderRadius: "3px",
-                                    flexShrink: 0,
-                                    display: "flex",
-                                    alignItems: "stretch",
-                                    overflow: "hidden"
-                                  }}
-                                >
-                                  {orientation === "double" ? (
-                                    <>
-                                      <div style={{ flex: 1, borderRight: "1px dashed #94A3B8/40", background: "#fdfdfd" }} />
-                                      <div style={{ flex: 1, background: "#ffffff" }} />
-                                    </>
-                                  ) : (
-                                    <div className="w-full flex items-center justify-center text-[8px] text-gray-400 font-bold opacity-30 select-none">
-                                      STK
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
+                            {Array.from({ length: perRow }).map((_, i) => (
+                              <div
+                                key={i}
+                                className="shrink-0 bg-white rounded-[3px] outline outline-1 outline-dashed outline-[#4F46E5]"
+                                style={{ width: `${wMm * scale}px`, height: `${hMm * scale}px` }}
+                              />
+                            ))}
                           </div>
                           <p className="text-xs text-[#94A3B8]" style={{ fontFamily: "DM Sans" }}>
-                            {perRow} sticker{perRow !== 1 ? "s" : ""} · H-gap: {hGapMm.toFixed(1)} mm · V-gap: {userVGap.toFixed(1)} mm
+                            {perRow} sticker{perRow !== 1 ? "s" : ""} · Side: {side.toFixed(1)} mm · H-gap: {gap.toFixed(1)} mm · V-gap: {stickerDims.verticalGap.toFixed(1)} mm
                           </p>
                         </div>
 
