@@ -15,6 +15,7 @@ export interface BarcodePrintSettings {
     fontSize?: number;         // base font size in px
     fontSizeMin?: number;      // min font size in px (dynamic mode)
     fontSizeMode?: 'dynamic' | 'fixed';
+    barcodeNumberSize?: number; // printed barcode number in px; 0 = automatic
     marginTop?: number;        // top margin in mm
     marginBottom?: number;     // bottom margin in mm
     marginLeft?: number;       // left margin in mm

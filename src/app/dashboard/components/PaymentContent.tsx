@@ -35,8 +35,7 @@ import { CustomDateInput } from "@/components/CustomDateInput";
 
 interface PaymentContentProps {
   type: "IN" | "OUT";
-  onCancel?: () => void; // Used by both modal and page
-  isModal?: boolean;
+  onCancel?: () => void;
   initialData?: PaymentInRecord;
   viewMode?: boolean;
   paymentId?: string;
@@ -46,7 +45,6 @@ interface PaymentContentProps {
 export const PaymentContent: React.FC<PaymentContentProps> = ({
   type,
   onCancel,
-  isModal = false,
   initialData,
   viewMode = false,
   paymentId,
@@ -546,7 +544,21 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
     }, 500); // 500ms debounce
   };
 
+  const changePartyType = (next: "CUSTOMER" | "VENDOR") => {
+    if (next === partyType) return;
+    setPartyType(next);
+    // An ID picked as a customer must never be saved as a vendor, or vice versa
+    if (selectedPartyId) {
+      setFormData((prev) => ({ ...prev, partyId: "", partyName: "", senderName: "", senderMobile: "" }));
+    }
+    setSelectedPartyId(null);
+    setInvoice(null);
+    setSearchResults([]);
+    setShowSuggestions(false);
+  };
+
   const handleSelectParty = (party: Customer | VendorApiItem) => {
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     let partyId = "";
     let partyName = "";
     let mobile = "";
@@ -881,34 +893,16 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
   return (
     <>
       <div
-        className="bg-white relative"
+        className="payment-form bg-white relative"
         style={{
           width: "100%",
           maxWidth: "1180px",
-          borderRadius: isModal ? "48px" : "20px",
+          borderRadius: "20px",
           padding: "36px",
           border: "1px solid #E5E7EB",
         }}
       >
         <>
-          {/* Header with Title */}
-          {isModal && (
-            <div className="flex justify-between items-start mb-8">
-              <h2
-                style={{
-                  fontFamily: "DM Sans",
-                  fontWeight: 700,
-                  fontSize: "24px",
-                  lineHeight: "24px",
-                  letterSpacing: "-0.02em",
-                  color: "#1E293B",
-                }}
-              >
-                Payment - {type}
-              </h2>
-            </div>
-          )}
-
           {/* Date & Time */}
           <div className="flex items-center mb-6" style={{ width: "520px" }}>
             <label
@@ -1010,7 +1004,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                 <button
                   key={option.value}
                   disabled={fieldsDisabled}
-                  onClick={() => setPartyType(option.value as "CUSTOMER" | "VENDOR")}
+                  onClick={() => changePartyType(option.value as "CUSTOMER" | "VENDOR")}
                   style={
                     isActive
                       ? {
@@ -1084,6 +1078,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
                   onChange={(e) => {
                     setFormData({ ...formData, partyId: e.target.value });
                     setSelectedPartyId(null); // Clear ID on manual edit to force re-selection or handle manual UUIDs
+                    setInvoice(null);
                     if (paymentType === "IN" || paymentType === "OUT")
                       handleSearch(e.target.value);
                   }}
@@ -2080,11 +2075,12 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         isOpen={showNewParty}
         kind={partyType}
         initialName={formData.partyName}
+        initialPhone={/^\d{10}$/.test(formData.partyId.trim()) ? formData.partyId.trim() : ""}
         onClose={() => setShowNewParty(false)}
-        onCreated={(party) => {
+        onDone={(party, isNew) => {
           handleSelectParty(party);
           setShowNewParty(false);
-          showSnackbar(`${partyType === "CUSTOMER" ? "Customer" : "Vendor"} added`, "success");
+          showSnackbar(`${partyType === "CUSTOMER" ? "Customer" : "Vendor"} ${isNew ? "added" : "selected"}`, "success");
         }}
       />
 

@@ -55,6 +55,12 @@ function nextNumber(d: DemoDb, kind: string): string {
   s.currentNumber = String(n + 1);
   return `${s.prefix || ""}${String(n).padStart(num(s.totalLength), s.padWith || "0")}${s.suffix || ""}`;
 }
+/** Next free barcode in the format saved under Settings > Barcode Options. The saved total length includes the prefix and suffix. */
+function nextBarcode(d: DemoDb): string {
+  const s: Row = d.barcodeSettings || {}; const prefix = String(s.prefix || ""); const suffix = String(s.suffix || "");
+  const digits = Math.max(1, (num(s.totalLength) || 13) - prefix.length - suffix.length); const used = new Set(d.products.map((x: Row) => x.barcode));
+  for (let n = Math.max(1, num(s.startNumber)); ; n++) { const code = `${prefix}${String(n).padStart(digits, s.padWith || "0")}${suffix}`; if (!used.has(code)) return code; }
+}
 const serial = (rows: Row[], key: string, prefix: string) => `${prefix}${String(rows.reduce((m, r) => Math.max(m, num(String(r[key] || "").replace(/\D/g, ""))), 0) + 1).padStart(4, "0")}`;
 
 const paged = (rows: Row[], q: Query, extra: Row = {}) => { const { data, meta } = paginate(rows, q); return { data, ...meta, ...extra }; };
@@ -206,7 +212,7 @@ function inventory(d: DemoDb, method: string, p: string[], q: Query, body: Row):
     if (method === "POST") {
       if (!body.itemName) throw new HttpError(400, "Product name is required");
       const n = d.products.length + 1; const code = body.productCode || `KF${String(n).padStart(3, "0")}`; if (d.products.some((x: Row) => x.productCode === code)) throw new HttpError(409, "Product code already exists");
-      const x = create(d, "prd", { gstRate: 18, brandId: null, hsnCode: "94036000", ...body, productCode: code, barcode: body.barcode || `890200${String(d.nextId).padStart(7, "0")}`, stock: num(body.qty), openingStock: num(body.qty), categoryId: body.categoryId || null }); d.products.push(x); return productOut(d, x);
+      const x = create(d, "prd", { gstRate: 18, brandId: null, hsnCode: "94036000", ...body, productCode: code, barcode: body.barcode || nextBarcode(d), stock: num(body.qty), openingStock: num(body.qty), categoryId: body.categoryId || null }); d.products.push(x); return productOut(d, x);
     }
     if (method === "PUT") { const x = find(d.products, id, "Product"); const next = { ...body }; if (body.currentStock !== undefined || body.qty !== undefined) { next.stock = num(body.currentStock ?? body.qty); next.openingStock = num(x.openingStock) + next.stock - num(x.stock); } for (const k of ["category", "brand", "supplier", "unit", "stocks"]) delete next[k]; touch(x, next); return { success: true, message: "Product updated", ...productOut(d, x) }; }
     if (method === "DELETE") return remove(d.products, id, "Product");

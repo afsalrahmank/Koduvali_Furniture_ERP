@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardHeader from '@/app/dashboard/components/DashboardHeader';
-import { PaymentModalProvider, usePaymentModal } from '@/app/dashboard/context/PaymentModalContext';
-import { PaymentModal } from '@/app/dashboard/components/PaymentModal';
+import { PaymentModalProvider } from '@/app/dashboard/context/PaymentModalContext';
 import GettingStartedSidebar, { TopicItem } from './components/GettingStartedSidebar';
 
 // Define the getting started topics
@@ -81,7 +80,6 @@ const gettingStartedTopics: TopicItem[] = [
 function GettingStartedContent() {
     const router = useRouter();
     const [currentTopicId, setCurrentTopicId] = useState<string>('dashboard');
-    const { isOpen, modalType, closeModal } = usePaymentModal();
 
     const currentTopic = gettingStartedTopics.find(t => t.id === currentTopicId) || gettingStartedTopics[0];
 
@@ -143,15 +141,6 @@ function GettingStartedContent() {
                         </div>
                     </div>
                 </div>
-
-                {/* Payment Modals - Rendered inside main content area */}
-                {modalType && (modalType === 'IN' || modalType === 'OUT') && (
-                    <PaymentModal
-                        isOpen={isOpen}
-                        onClose={closeModal}
-                        type={modalType as 'IN' | 'OUT'}
-                    />
-                )}
             </main>
         </div>
     );
