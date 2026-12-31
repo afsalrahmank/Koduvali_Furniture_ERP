@@ -1,4 +1,3 @@
-import { DEMO_MODE } from "@/lib/demo/config";
 import { authenticatedFetch } from "@/lib/auth";
 
 const API_BASE_URL =
@@ -19,7 +18,6 @@ export interface BankAccountRequest {
 
 export interface BankAccountResponse extends BankAccountRequest {
     id: string;
-    currentBalance: number;
     isActive: boolean;
     storeId: string;
 }
@@ -46,7 +44,6 @@ export async function createBankAccount(
 }
 
 export async function getBankAccounts(): Promise<BankAccountResponse[]> {
-    if (!DEMO_MODE) return []; // the live API has no bank accounts yet
     try {
         const response = await authenticatedFetch(BANK_ACCOUNTS_URL, {
             method: "GET",

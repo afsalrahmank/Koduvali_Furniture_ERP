@@ -30,7 +30,6 @@ import { useSettingsContext } from "../settings/context/SettingsContext";
 import BankAccountSelector from "@/components/BankAccountSelector";
 import { QuickPartyModal } from "./QuickPartyModal";
 import { printPaymentReceipt } from "../utils/printPaymentReceipt";
-import { DEMO_MODE } from "@/lib/demo/config";
 import { CustomDateInput } from "@/components/CustomDateInput";
 
 interface PaymentContentProps {
@@ -678,8 +677,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
         }
         : {};
 
-      // The live API does not know this field yet
-      const advancePart = DEMO_MODE && canBeAdvance ? { isAdvance } : {};
+      const advancePart = canBeAdvance ? { isAdvance } : {};
 
       if (paymentType === "IN") {
         const paymentData = partyType === "CUSTOMER"
@@ -836,6 +834,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             });
             setSelectedPartyId(null);
             setInvoice(null);
+            setIsAdvance(false);
+            setBankAccountId("");
             setSearchResults([]);
             const resetNow = new Date();
             setPaymentDate(formatLocalDate(resetNow));
@@ -873,6 +873,8 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
           });
           setSelectedPartyId(null);
           setInvoice(null);
+          setIsAdvance(false);
+          setBankAccountId("");
           setSearchResults([]);
           const resetNow = new Date();
           setPaymentDate(formatLocalDate(resetNow));
@@ -1930,7 +1932,7 @@ export const PaymentContent: React.FC<PaymentContentProps> = ({
             </div>
           </div>
 
-          {DEMO_MODE && canBeAdvance && !linkedInvoice && (
+          {canBeAdvance && !linkedInvoice && (
             <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
               <span className="mr-1 font-semibold text-[#1E293B]">Use this payment for</span>
               {([[false, "Old dues"], [true, "Advance"]] as const).map(([value, label]) => (

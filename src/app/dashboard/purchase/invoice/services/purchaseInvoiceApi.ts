@@ -1,4 +1,3 @@
-import { DEMO_MODE } from '@/lib/demo/config';
 import { authenticatedFetch } from '@/lib/auth';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, '') || "";
@@ -241,7 +240,7 @@ export async function fetchPurchaseInvoices(
   if (params?.status) queryParams.append('status', params.status);
   if (params?.paymentStatus) queryParams.append('paymentStatus', params.paymentStatus);
   if (params?.vendorId) queryParams.append('vendorId', params.vendorId);
-  if (DEMO_MODE && params?.dateField) queryParams.append('dateField', params.dateField);
+  if (params?.dateField) queryParams.append('dateField', params.dateField);
   if (params?.startDate) queryParams.append('startDate', params.startDate);
   if (params?.endDate) queryParams.append('endDate', params.endDate);
   if (params?.search) queryParams.append('search', params.search);

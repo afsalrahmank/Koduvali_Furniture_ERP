@@ -1,8 +1,6 @@
 'use client';
 
-import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect, useCallback } from 'react';
-import { redirect } from 'next/navigation';
 import DashboardLayout from '@/app/dashboard/components/DashboardLayout';
 import DashboardHeader from '@/app/dashboard/components/DashboardHeader';
 import { Loader2, Download, Calendar as CalendarIcon } from 'lucide-react';
@@ -42,6 +40,11 @@ function isSystemEntry(name: string) {
     return SYSTEM_ENTRIES.some(systemName => name.toLowerCase().includes(systemName));
 }
 
+/** Typed lines can be changed. A figure from the books cannot, but an empty fixed line can be filled in. */
+function canEdit(entry: BalanceSheetEntry) {
+    return !entry.isAutoCalculated || (!entry.amount && isFixedNameEntry(entry.ledgerName));
+}
+
 function isFixedNameEntry(name: string) {
     return FIXED_NAME_ENTRIES.some(fixedName => name.toLowerCase().includes(fixedName));
 }
@@ -50,14 +53,7 @@ function isFixedNameEntry(name: string) {
 
 
 
-// The live backend's /reports/balance-sheet has a different shape and does not
-// balance, so outside the demo the accounting balance sheet is used instead.
 export default function BalanceSheetPage() {
-    if (!DEMO_MODE) redirect('/dashboard/accounting/reports/balance-sheet');
-    return <DemoBalanceSheet />;
-}
-
-function DemoBalanceSheet() {
     const { isInitialized } = useAuthContext();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -117,6 +113,8 @@ function DemoBalanceSheet() {
                 if (!section?.entries) return;
 
                 section.entries = section.entries.map((reportEntry: BalanceSheetEntry) => {
+                    // A figure from the books is never swapped for one typed by hand
+                    if (reportEntry.isAutoCalculated || reportEntry.id) return reportEntry;
                     const match = manualEntries.find(me =>
                         me.ledgerName === reportEntry.ledgerName &&
                         me.category === categoryKey &&
@@ -321,7 +319,7 @@ function DemoBalanceSheet() {
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
                                                             isEmphasized={isSystemEntry(entry.ledgerName)}
-                                                            onEdit={!DEMO_MODE || (entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!canEdit(entry) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'liability',
@@ -336,7 +334,7 @@ function DemoBalanceSheet() {
                                                     <div className="text-xs text-gray-300 italic py-1">No active entries</div>
                                                 )}
 
-                                                {DEMO_MODE && <button
+                                                <button
                                                     onClick={() => setAddModal({
                                                         isOpen: true,
                                                         category: key,
@@ -346,7 +344,7 @@ function DemoBalanceSheet() {
                                                     className="w-fit px-2 py-1 text-[11px] font-bold text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg transition-all"
                                                 >
                                                     + Add New Entry
-                                                </button>}
+                                                </button>
                                             </div>
 
                                         ))}
@@ -384,7 +382,7 @@ function DemoBalanceSheet() {
                                                             label={entry.ledgerName}
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
-                                                            onEdit={!DEMO_MODE || (entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!canEdit(entry) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'asset',
@@ -398,7 +396,7 @@ function DemoBalanceSheet() {
                                                 ) : (
                                                     <div className="text-xs text-gray-300 italic py-1">No active entries</div>
                                                 )}
-                                                {DEMO_MODE && <button
+                                                <button
                                                     onClick={() => setAddModal({
                                                         isOpen: true,
                                                         category: key,
@@ -408,7 +406,7 @@ function DemoBalanceSheet() {
                                                     className="w-fit px-2 py-1 text-[11px] font-bold text-[#4F46E5] hover:bg-[#4F46E5]/5 rounded-lg transition-all"
                                                 >
                                                     + Add New Entry
-                                                </button>}
+                                                </button>
 
                                             </div>
                                         ))}

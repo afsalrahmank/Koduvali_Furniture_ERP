@@ -1,6 +1,5 @@
 'use client';
 
-import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect } from 'react';
 import { updateCustomer } from '@/app/dashboard/customer/create/services/customerApi';
 import type { CreateCustomerRequest } from '@/app/dashboard/customer/create/types';
@@ -112,7 +111,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                 customerName: customerName.trim(),
                 phoneNumber: cleanPhone,
                 // The live API does not know this field yet
-                ...(DEMO_MODE && { phoneNumber2 }),
+                phoneNumber2,
                 email: email.trim() || undefined,
                 address: address.trim() || undefined,
                 city: city.trim() || undefined,
@@ -189,7 +188,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                                     required
                                 />
                             </div>
-                            {DEMO_MODE && <div className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <label className="text-[#0F172A] text-[14px] font-semibold">Second Phone Number</label>
                                 <input
                                     type="tel"
@@ -198,7 +197,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                                     placeholder="Optional"
                                     className="h-11 rounded-[12px] bg-[rgba(217,217,217,0.16)] px-5 text-[15px] outline-none focus:ring-2 focus:ring-[#4F46E5] focus:ring-opacity-20"
                                 />
-                            </div>}
+                            </div>
                             <div className="flex flex-col gap-1.5">
                                 <label className="text-[#0F172A] text-[14px] font-semibold">Email ID</label>
                                 <input

@@ -1,4 +1,3 @@
-import { DEMO_MODE } from '@/lib/demo/config';
 import { authenticatedFetch } from '@/lib/auth';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, '') || '';
@@ -132,7 +131,6 @@ export async function getBalanceSheetEntries(params: {
     isActive?: boolean;
     asOfDate?: string;
 }): Promise<BalanceSheetEntry[]> {
-    if (!DEMO_MODE) return []; // the live API has no manual entries yet
     try {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {

@@ -1,6 +1,5 @@
 'use client';
 
-import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
@@ -94,8 +93,8 @@ export function QuickPartyModal({ isOpen, kind, initialName = '', initialPhone =
         {field('name', 'Name *')}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {field('phone', 'Phone number *', true)}
-          {isCustomer && DEMO_MODE ? field('phone2', 'Second phone number', true) : field('place', 'Place')}
-          {isCustomer && DEMO_MODE && field('place', 'Place')}
+          {isCustomer ? field('phone2', 'Second phone number', true) : field('place', 'Place')}
+          {isCustomer && field('place', 'Place')}
           {field('gstin', 'GSTIN')}
         </div>
         {error && <p role="alert" className="text-sm text-[#DC2626]">{error}</p>}

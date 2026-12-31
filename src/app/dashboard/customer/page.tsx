@@ -13,7 +13,6 @@ import type {
 } from "../customer/create/types";
 import { getCustomerById, updateCustomer } from "./services/customerApi";
 import { validateCustomerData } from "../customer/create/services/customerApi";
-import { DEMO_MODE } from "@/lib/demo/config";
 import { useAuthContext } from "@/context/AuthContext";
 
 const initialFormState: CustomerFormState = {
@@ -248,7 +247,7 @@ function CustomerDetailPageContent() {
       customerName: data.customerName,
       phoneNumber: data.phoneNumber,
       // The live API does not know this field yet
-      ...(DEMO_MODE && { phoneNumber2: data.phoneNumber2.trim() }),
+      phoneNumber2: data.phoneNumber2.trim(),
     };
 
     // Add optional fields only if they have values

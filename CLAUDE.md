@@ -19,7 +19,7 @@ There are no automated tests. Type-check with `npx tsc --noEmit` before consider
 
 On by default. `next.config.ts` turns it off only when `NEXT_PUBLIC_DEMO_MODE=false`. In demo mode `src/lib/demo/install.ts` (imported by `lib/auth.ts`) patches `window.fetch` and answers every backend call from sample data kept in localStorage; the real backend is never contacted. Login is `demo` / `demo123`. New API endpoints need a matching case in `src/lib/demo/server.ts`, otherwise the demo returns 404 and logs `[demo] No sample data for …`. Bump `DB_VERSION` in `seed.ts` when the stored shape changes.
 
-Demo-only features: the live backend (`../koduvali-backend`) has no B2B/B2C bill type, vehicle number, bank accounts, day book openings/transfers, advances, second customer phone or manual balance sheet entries. It rejects unknown fields with a 400, so these are hidden and not sent unless `DEMO_MODE` is on. When the backend gains one, remove its `DEMO_MODE` check. Never fall back to made-up figures when a request fails; show an error.
+Bill type, vehicle number, bank accounts, day book openings/transfers, advances, second customer phone and manual balance sheet entries need the backend's `AddKoduvaliFeatures` migration (`../koduvali-backend`). The backend rejects unknown fields with a 400, so add a new field there before sending it. The vehicle list is kept in the browser; its sample numbers show in the demo only. Never fall back to made-up figures when a request fails; show an error.
 
 ## Environment
 

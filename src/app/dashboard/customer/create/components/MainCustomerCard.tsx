@@ -1,6 +1,5 @@
 'use client';
 
-import { DEMO_MODE } from '@/lib/demo/config';
 import React from 'react';
 import { FormField, PhoneField } from '@/app/dashboard/vendor/create/components/FormFields';
 import type { CustomerFormState, FieldErrors } from '../types';
@@ -89,7 +88,7 @@ export function MainCustomerCard({
             onFieldBlur?.('phoneNumber', data.phoneNumber);
           }}
         />
-        {DEMO_MODE && <PhoneField
+        <PhoneField
           label="Second Phone Number (optional)"
           value={data.phoneNumber2}
           placeholder="Enter another phone number"
@@ -99,7 +98,7 @@ export function MainCustomerCard({
           isFocused={focusedFields.has('phoneNumber2')}
           onFocus={() => onFieldFocus?.('phoneNumber2')}
           onBlur={() => onFieldBlur?.('phoneNumber2', data.phoneNumber2)}
-        />}
+        />
         <FormField
           label="Email ID"
           value={data.email}
