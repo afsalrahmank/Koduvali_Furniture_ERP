@@ -91,7 +91,7 @@ export default function PartyLedgerPicker({ kind, onClose }: { kind: Kind; onClo
           <div className="flex-1">
             <h3 className="text-[15px] font-semibold text-[#0F172A]">{title}</h3>
             <p className="text-xs text-[#94A3B8]">
-              {loading ? 'Loading…' : `${items.length.toLocaleString('en-IN')} ${isCustomer ? 'customers' : 'vendors'} · search by name or code`}
+              {loading ? 'Loading…' : `${items.length.toLocaleString('en-IN')} ${isCustomer ? 'customers' : 'vendors'} · search by name, mobile or code`}
             </p>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A]" aria-label="Close">
@@ -108,7 +108,7 @@ export default function PartyLedgerPicker({ kind, onClose }: { kind: Kind; onClo
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKey}
-              placeholder={isCustomer ? 'Customer name, phone or ledger code…' : 'Vendor name, code or ledger code…'}
+              placeholder={isCustomer ? 'Customer name, mobile number or ledger code…' : 'Vendor name, mobile number or ledger code…'}
               className="w-full h-11 pl-10 pr-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#4F46E5] focus:bg-white"
             />
           </div>

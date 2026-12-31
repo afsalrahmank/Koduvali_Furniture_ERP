@@ -381,7 +381,7 @@ const LedgerDetailPage = () => {
             lines: lines.map((l) => ({
                 entryDate: l.entryDate,
                 entryNumber: l.entryNumber,
-                narration: l.narration || l.lineNarration || "",
+                narration: [...new Set([l.narration, l.lineNarration].filter(Boolean))].join(' - '),
                 contactName: l.contactName,
                 sourceNumber: l.sourceNumber,
                 debitAmount: l.debitAmount,

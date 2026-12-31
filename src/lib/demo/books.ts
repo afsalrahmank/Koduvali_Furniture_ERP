@@ -17,13 +17,13 @@ export function journal(db: DemoDb): Entry[] {
   const account = (code: string): Row => db.accounts.find((a: Row) => a.id === code) || { id: code, code, name: code };
   const out: Entry[] = [];
 
-  const add = (src: Row, type: string, number: string, date: string, narration: string, contactName: string, raw: [string, number, number, string?][]) => {
+  const add = (src: Row, type: string, number: string, date: string, narration: string, contactName: string, raw: [string, number, number, string?, string?][]) => {
     const id = `je-${type}-${src.id}`;
     // Merge repeated accounts and drop empty lines
-    const lines = raw.filter(([, d, c]) => Math.abs(d - c) > 0.004).map(([code, d, c, partyId], i) => {
+    const lines = raw.filter(([, d, c]) => Math.abs(d - c) > 0.004).map(([code, d, c, partyId, note], i) => {
       const net = r2(d - c);
       const a = account(code);
-      return { id: `${id}-${i + 1}`, journalEntryId: id, accountId: a.id, accountCode: a.code, accountName: a.name, debitAmount: net > 0 ? net : 0, creditAmount: net < 0 ? -net : 0, narration: null, sortOrder: i, partyId };
+      return { id: `${id}-${i + 1}`, journalEntryId: id, accountId: a.id, accountCode: a.code, accountName: a.name, debitAmount: net > 0 ? net : 0, creditAmount: net < 0 ? -net : 0, narration: note || null, sortOrder: i, partyId };
     });
     if (!lines.length) return;
     const diff = r2(sum(lines, (l) => l.debitAmount) - sum(lines, (l) => l.creditAmount));
@@ -56,8 +56,13 @@ export function journal(db: DemoDb): Entry[] {
 
   for (const s of live(db.sales)) {
     const c = computeDoc(s); const cost = sum(c.items as Row[], (i) => costOf(db, i));
+    const paid = num(s.initialPaid);
+    // A known customer's ledger shows the full bill, then the money taken with it.
+    const due: [string, number, number, string?, string?][] = s.customerId && paid
+      ? [[map.accountsReceivable, c.netAmount, 0, s.customerId, "Bill amount"], [map.accountsReceivable, 0, paid, s.customerId, "Received with bill"]]
+      : [[map.accountsReceivable, r2(c.netAmount - paid), 0, s.customerId]];
     add(s, "sales_invoice", s.invoiceNumber, s.invoiceDate, `Sale ${s.invoiceNumber}`, s.customerName, [
-      ...money(s, num(s.initialPaid), 1), [map.accountsReceivable, r2(c.netAmount - num(s.initialPaid)), 0, s.customerId], [map.customerCreditLiability, num(s.returnAmountApplied), 0],
+      ...money(s, paid, 1), ...due, [map.customerCreditLiability, num(s.returnAmountApplied), 0],
       [map.salesAccount, 0, r2(c.totalAmount - c.taxAmount)], [map.outputCgst, 0, c.cgstAmount], [map.outputSgst, 0, c.sgstAmount], [map.outputIgst, 0, c.igstAmount],
       [map.cogsAccount, cost, 0], ["1200", 0, cost],
     ]);
@@ -70,10 +75,13 @@ export function journal(db: DemoDb): Entry[] {
     ]);
   }
   for (const p of live(db.purchases)) {
-    const c = computeDoc(p);
+    const c = computeDoc(p); const paid = num(p.initialPaid);
+    const due: [string, number, number, string?, string?][] = p.vendorId && paid
+      ? [[map.accountsPayable, 0, c.netAmount, p.vendorId, "Bill amount"], [map.accountsPayable, paid, 0, p.vendorId, "Paid with bill"]]
+      : [[map.accountsPayable, 0, r2(c.netAmount - paid), p.vendorId]];
     add(p, "purchase_invoice", p.invoiceNumber, p.invoiceDate, `Purchase ${p.invoiceNumber}`, partyName(db, p), [
       ["1200", r2(c.totalAmount - c.taxAmount), 0], [map.inputCgst, c.cgstAmount, 0], [map.inputSgst, c.sgstAmount, 0], [map.inputIgst, c.igstAmount, 0],
-      ...money(p, num(p.initialPaid), -1), [map.accountsPayable, 0, r2(c.netAmount - num(p.initialPaid)), p.vendorId], [map.vendorCreditReceivable, 0, num(p.returnAmountApplied)],
+      ...money(p, paid, -1), ...due, [map.vendorCreditReceivable, 0, num(p.returnAmountApplied)],
     ]);
   }
   for (const p of live(db.purchaseReturns)) {
