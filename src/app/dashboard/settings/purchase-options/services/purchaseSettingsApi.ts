@@ -3,7 +3,7 @@ import { authenticatedFetch } from '@/lib/auth';
 const API_BASE_URL = (
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    "https://aibillo-backend-1.onrender.com"
+    ""
 ).replace(/\/+$/, "");
 
 export interface PurchaseInvoiceItemColumnVisibility {

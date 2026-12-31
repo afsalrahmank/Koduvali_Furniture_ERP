@@ -18,7 +18,6 @@ export interface BankAccountRequest {
 
 export interface BankAccountResponse extends BankAccountRequest {
     id: string;
-    currentBalance: number;
     isActive: boolean;
     storeId: string;
 }

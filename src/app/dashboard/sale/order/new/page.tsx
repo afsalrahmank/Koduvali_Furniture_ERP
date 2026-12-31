@@ -159,12 +159,6 @@ interface ExtendedSalesOrderItem extends Omit<SalesOrderItem, "product" | "seque
   };
 }
 
-const dummyCustomers = [
-  { id: "12345", name: "John Doe", mobile: "9876543210" },
-  { id: "67890", name: "Jane Smith", mobile: "9999999999" },
-  { id: "11111", name: "Peter Jones", mobile: "8888888888" },
-];
-
 // Extract the main component logic into a separate component
 function NewSaleOrderContent() {
   const { isInitialized } = useAuthContext();
@@ -1471,29 +1465,8 @@ function NewSaleOrderContent() {
   };
 
   const handleCustomerSearch = (query: string) => {
-    if (query.length > 2) {
-      const foundCustomer = dummyCustomers.find(
-        (c) => c.id === query || c.mobile === query
-      );
-      if (foundCustomer) {
-        setFormData((prev) => ({
-          ...prev,
-          customerId: query,
-          customerName: foundCustomer.name,
-        }));
-        setCustomerFound(true);
-      } else {
-        setFormData((prev) => ({
-          ...prev,
-          customerId: query,
-          customerName: "",
-        }));
-        setCustomerFound(false);
-      }
-    } else {
-      setFormData((prev) => ({ ...prev, customerId: query, customerName: "" }));
-      setCustomerFound(true);
-    }
+    setFormData((prev) => ({ ...prev, customerId: query, customerName: "" }));
+    setCustomerFound(query.length <= 2);
   };
 
   const handleCustomerChange = (

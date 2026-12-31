@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { getCustomerById } from '@/app/dashboard/customer/services/customerApi';
-import { DEMO_MODE } from '@/lib/demo/config';
 import { addVehicle, cleanVehicle, getVehicles } from '@/lib/vehicles';
 
 export interface BillTypeValue {
@@ -10,15 +9,16 @@ export interface BillTypeValue {
   customerGstin?: string;
 }
 
-/** The new bill fields. The live API does not know them yet, so they are sent in the demo only. */
-export const billExtras = (d: BillTypeValue & { vehicleNumber?: string }) =>
-  DEMO_MODE
-    ? { billType: d.billType || ('b2c' as const), customerGstin: d.billType === 'b2b' ? d.customerGstin?.trim() || '' : '', vehicleNumber: d.vehicleNumber || '' }
-    : {};
+/** Bill type, GSTIN and vehicle as the API takes them. */
+export const billExtras = (d: BillTypeValue & { vehicleNumber?: string }) => ({
+  billType: d.billType || ('b2c' as const),
+  customerGstin: d.billType === 'b2b' ? d.customerGstin?.trim() || '' : '',
+  vehicleNumber: d.vehicleNumber || '',
+});
 
 /** Why a B2B bill cannot be saved, or an empty string. */
 export const billTypeError = (d: BillTypeValue) =>
-  DEMO_MODE && d.billType === 'b2b' && !/^[A-Z0-9]{15}$/.test(d.customerGstin?.trim() || '') ? 'A B2B bill needs the customer\'s 15-character GSTIN' : '';
+  d.billType === 'b2b' && !/^[A-Z0-9]{15}$/.test(d.customerGstin?.trim() || '') ? 'A B2B bill needs the customer\'s 15-character GSTIN' : '';
 
 /** B2B or B2C. Follows the customer: one with a GSTIN starts as B2B. */
 export function BillTypePicker({ customerId, value, disabled, onChange }: {
@@ -43,7 +43,6 @@ export function BillTypePicker({ customerId, value, disabled, onChange }: {
     return () => { alive = false; };
   }, [customerId]);
 
-  if (!DEMO_MODE) return null;
   const type = value.billType || 'b2c';
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -87,7 +86,6 @@ export function VehiclePicker({ value, disabled, onChange }: { value: string; di
     setText('');
   };
 
-  if (!DEMO_MODE) return null;
   const options = value && !list.includes(value) ? [value, ...list] : list;
   const box = 'h-11 min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px] text-[#1E293B] outline-none focus:border-[#4F46E5]';
   return (

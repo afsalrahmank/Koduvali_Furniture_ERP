@@ -66,7 +66,7 @@ const BalanceSheetReportPage = () => {
 
     const formatAmount = (amt: number | undefined) => {
         if (amt === undefined || amt === 0) return '—';
-        return `₹ ${Math.abs(amt).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return `${amt < 0 ? '-' : ''}₹ ${Math.abs(amt).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     };
 
     const flatRows = useMemo(() => {

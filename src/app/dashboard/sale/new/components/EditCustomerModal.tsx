@@ -1,6 +1,5 @@
 'use client';
 
-import { DEMO_MODE } from '@/lib/demo/config';
 import React, { useState, useEffect } from 'react';
 import { updateCustomer } from '@/app/dashboard/customer/create/services/customerApi';
 import type { CreateCustomerRequest } from '@/app/dashboard/customer/create/types';
@@ -112,7 +111,7 @@ export const EditCustomerModal: React.FC<EditCustomerModalProps> = ({
                 customerName: customerName.trim(),
                 phoneNumber: cleanPhone,
                 // The live API does not know this field yet
-                ...(DEMO_MODE && { phoneNumber2 }),
+                phoneNumber2,
                 email: email.trim() || undefined,
                 address: address.trim() || undefined,
                 city: city.trim() || undefined,

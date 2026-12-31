@@ -377,7 +377,7 @@ function route(d: DemoDb, method: string, p: string[], q: Query, body: Row): unk
       return NO_ROUTE;
     case "balance-sheet": {
       const rows: Row[] = d.sheetEntries;
-      if (method === "GET") return paged(rows, q); if (method === "POST") { const x = create(d, "bse", { ...body, amount: num(body.amount) }); rows.push(x); return x; }
+      if (method === "GET") return rows; if (method === "POST") { const x = create(d, "bse", { ...body, amount: num(body.amount) }); rows.push(x); return x; }
       return method === "PUT" ? touch(find(rows, c, "Entry"), body) : remove(rows, c, "Entry");
     }
     case "reports":

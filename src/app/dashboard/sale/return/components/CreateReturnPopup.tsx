@@ -11,9 +11,6 @@ interface CreateReturnPopupProps {
   onSave: () => void;
 }
 
-// Dummy items for the invoice - can be removed now as we use bill.items
-// const dummyItems: InvoiceItem[] = ...
-
 export default function CreateReturnPopup({
   bill,
   onClose,

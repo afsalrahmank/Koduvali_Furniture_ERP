@@ -40,6 +40,11 @@ function isSystemEntry(name: string) {
     return SYSTEM_ENTRIES.some(systemName => name.toLowerCase().includes(systemName));
 }
 
+/** Typed lines can be changed. A figure from the books cannot, but an empty fixed line can be filled in. */
+function canEdit(entry: BalanceSheetEntry) {
+    return !entry.isAutoCalculated || (!entry.amount && isFixedNameEntry(entry.ledgerName));
+}
+
 function isFixedNameEntry(name: string) {
     return FIXED_NAME_ENTRIES.some(fixedName => name.toLowerCase().includes(fixedName));
 }
@@ -108,6 +113,8 @@ export default function BalanceSheetPage() {
                 if (!section?.entries) return;
 
                 section.entries = section.entries.map((reportEntry: BalanceSheetEntry) => {
+                    // A figure from the books is never swapped for one typed by hand
+                    if (reportEntry.isAutoCalculated || reportEntry.id) return reportEntry;
                     const match = manualEntries.find(me =>
                         me.ledgerName === reportEntry.ledgerName &&
                         me.category === categoryKey &&
@@ -312,7 +319,7 @@ export default function BalanceSheetPage() {
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
                                                             isEmphasized={isSystemEntry(entry.ledgerName)}
-                                                            onEdit={(entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!canEdit(entry) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'liability',
@@ -375,7 +382,7 @@ export default function BalanceSheetPage() {
                                                             label={entry.ledgerName}
                                                             value={entry.amount}
                                                             isPositive={entry.amount > 0}
-                                                            onEdit={(entry.isAutoCalculated && !isFixedNameEntry(entry.ledgerName)) ? undefined : () => setAddModal({
+                                                            onEdit={!canEdit(entry) ? undefined : () => setAddModal({
                                                                 isOpen: true,
                                                                 category: key,
                                                                 side: 'asset',

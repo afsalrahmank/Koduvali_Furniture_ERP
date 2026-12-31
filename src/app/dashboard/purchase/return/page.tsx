@@ -17,9 +17,6 @@ import { numberToWords } from '@/app/dashboard/settings/invoice-options/template
 import { ExportModal, type ExportParams } from '@/app/dashboard/reports/components';
 import { generateCSV, generateXLS, generatePDF, type ExportData } from '@/app/dashboard/reports/utils/exportUtils';
 
-// Dummy data for returns (will be replaced with API later)
-
-
 // Helper function to format date from ISO string to display format
 const formatDate = (isoDateString: string): string => {
   if (!isoDateString) return '';

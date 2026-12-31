@@ -230,15 +230,15 @@ export default function AddExpenseModal({ isOpen, onClose, onSuccess, categories
                     const item: PaymentBreakdownItem = { method: selectedPaymentMethod, amount: parseFloat(paidAmount || amount) };
                     if (selectedPaymentMethod === 'upi') {
                         item.transactionId = upiTransactionId;
-                        item.bankAccountId = upiBankAccountId;
+                        item.bankAccountId = upiBankAccountId || undefined;
                     }
                     if (selectedPaymentMethod === 'card') {
                         item.transactionId = cardTransactionId;
-                        item.bankAccountId = cardBankAccountId;
+                        item.bankAccountId = cardBankAccountId || undefined;
                     }
                     if (selectedPaymentMethod === 'check') {
                         item.transactionId = chequeNumber;
-                        item.bankAccountId = chequeBankAccountId;
+                        item.bankAccountId = chequeBankAccountId || undefined;
                     }
                     breakdown.push(item);
                 }

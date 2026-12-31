@@ -34,21 +34,10 @@ export interface TopSellingItem {
   sku?: string;
 }
 
-export interface GraphDataPoint {
-  label: string;
-  value: number;
-}
-
-export interface GraphData {
-  sales_cost_graph: GraphDataPoint[];
-  purchase_cost_graph: GraphDataPoint[];
-}
-
 export interface DashboardData {
   inventory_summary: InventorySummary;
   payment_details: PaymentDetails;
   sales_activity: SalesActivity;
-  graph_data: GraphData;
   top_selling_items: TopSellingItem[];
 }
 
@@ -156,11 +145,6 @@ const transformApiResponse = (
       sales_cost: apiData.salesCost,
       total_revenue: apiData.totalRevenue,
     },
-    graph_data: {
-      // Use dummy data for graphs as they're not in the API response
-      sales_cost_graph: generateDummyGraphData(),
-      purchase_cost_graph: generateDummyGraphData(),
-    },
     top_selling_items: apiData.topSellingItems.map((item) => ({
       product_code: item.barcode,
       product_name: item.itemName,
@@ -169,19 +153,6 @@ const transformApiResponse = (
       sku: item.barcode,
     })),
   };
-};
-
-// Generate dummy graph data (placeholder until we have real graph data)
-const generateDummyGraphData = (): GraphDataPoint[] => {
-  return [
-    { label: "Monday", value: Math.random() * 5000 },
-    { label: "Tuesday", value: Math.random() * 5000 },
-    { label: "Wednesday", value: Math.random() * 5000 },
-    { label: "Thursday", value: Math.random() * 5000 },
-    { label: "Friday", value: Math.random() * 5000 },
-    { label: "Saturday", value: Math.random() * 5000 },
-    { label: "Sunday", value: Math.random() * 5000 },
-  ];
 };
 
 // Simple cache implementation
@@ -205,79 +176,6 @@ const setCachedData = <T>(key: string, data: T, ttl: number = 300000) => {
     timestamp: Date.now(),
     ttl,
   });
-};
-
-// Dummy data for fallback
-const dummyDashboardData: DashboardData = {
-  inventory_summary: {
-    stock_amount: 232149738.5,
-    stock_sale_amount: 26000,
-    low_stock_items_count: 16897,
-    low_stock_item_percent: 2,
-    in_stock_percent: 75,
-  },
-  payment_details: {
-    cash_amount: 23234.33,
-    cheque_amount: 5234.33,
-    upi_amount: 6234.33,
-    total_amount: 34702.99,
-  },
-  sales_activity: {
-    number_of_sales: 154,
-    purchase_cost: 4000011.0,
-    sales_cost: 61123231.17,
-    total_revenue: 21123231.17,
-  },
-  graph_data: {
-    sales_cost_graph: [
-      { label: "Monday", value: 2500 },
-      { label: "Tuesday", value: 2700 },
-      { label: "Wednesday", value: 3000 },
-      { label: "Thursday", value: 2800 },
-      { label: "Friday", value: 3200 },
-      { label: "Saturday", value: 2900 },
-      { label: "Sunday", value: 2600 },
-    ],
-    purchase_cost_graph: [
-      { label: "Monday", value: 1500 },
-      { label: "Tuesday", value: 1700 },
-      { label: "Wednesday", value: 2000 },
-      { label: "Thursday", value: 1800 },
-      { label: "Friday", value: 2200 },
-      { label: "Saturday", value: 1900 },
-      { label: "Sunday", value: 1600 },
-    ],
-  },
-  top_selling_items: [
-    {
-      product_code: "P-001",
-      product_name: "Saree 1 Minute",
-      quantity_sold: 5,
-      total_amount_earned: 7180,
-      sku: "OLD_PRD-06542",
-    },
-    {
-      product_code: "P-002",
-      product_name: "Shirt Print",
-      quantity_sold: 4,
-      total_amount_earned: 5971,
-      sku: "OLD_PRD-06543",
-    },
-    {
-      product_code: "P-003",
-      product_name: "Saree Nor",
-      quantity_sold: 3,
-      total_amount_earned: 3180,
-      sku: "OLD_PRD-06544",
-    },
-    {
-      product_code: "P-004",
-      product_name: "Jogger",
-      quantity_sold: 2,
-      total_amount_earned: 2856,
-      sku: "OLD_PRD-06545",
-    },
-  ],
 };
 
 // API Functions
@@ -357,12 +255,8 @@ export const dashboardApi = {
     } catch (error) {
       console.error("Dashboard API error:", error);
 
-      // Return dummy data as fallback
-      return {
-        data: dummyDashboardData,
-        message: "Using cached data (API unavailable)",
-        success: false,
-      };
+      // Never show made-up figures: the dashboard shows an error and a retry button
+      throw error;
     }
   },
 
@@ -425,23 +319,6 @@ export const dashboardApi = {
     return {
       data: { top_selling_items: dashboardData.data.top_selling_items },
       message: "Top selling items retrieved",
-      success: dashboardData.success,
-    };
-  },
-
-  async getGraphData(
-    filter?: string,
-    startDate?: string,
-    endDate?: string
-  ): Promise<ApiResponse<{ graph_data: GraphData }>> {
-    const dashboardData = await this.getDashboardData(
-      filter,
-      startDate,
-      endDate
-    );
-    return {
-      data: { graph_data: dashboardData.data.graph_data },
-      message: "Graph data retrieved",
       success: dashboardData.success,
     };
   },
