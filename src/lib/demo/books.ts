@@ -75,10 +75,13 @@ export function journal(db: DemoDb): Entry[] {
     ]);
   }
   for (const p of live(db.purchases)) {
-    const c = computeDoc(p);
+    const c = computeDoc(p); const paid = num(p.initialPaid);
+    const due: [string, number, number, string?, string?][] = p.vendorId && paid
+      ? [[map.accountsPayable, 0, c.netAmount, p.vendorId, "Bill amount"], [map.accountsPayable, paid, 0, p.vendorId, "Paid with bill"]]
+      : [[map.accountsPayable, 0, r2(c.netAmount - paid), p.vendorId]];
     add(p, "purchase_invoice", p.invoiceNumber, p.invoiceDate, `Purchase ${p.invoiceNumber}`, partyName(db, p), [
       ["1200", r2(c.totalAmount - c.taxAmount), 0], [map.inputCgst, c.cgstAmount, 0], [map.inputSgst, c.sgstAmount, 0], [map.inputIgst, c.igstAmount, 0],
-      ...money(p, num(p.initialPaid), -1), [map.accountsPayable, 0, r2(c.netAmount - num(p.initialPaid)), p.vendorId], [map.vendorCreditReceivable, 0, num(p.returnAmountApplied)],
+      ...money(p, paid, -1), ...due, [map.vendorCreditReceivable, 0, num(p.returnAmountApplied)],
     ]);
   }
   for (const p of live(db.purchaseReturns)) {
