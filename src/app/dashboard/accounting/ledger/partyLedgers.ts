@@ -35,6 +35,25 @@ async function fetchVendors(): Promise<Map<string, VendorRecord>> {
     }
 }
 
+interface CustomerRecord {
+    id: string;
+    phoneNumber?: string | null;
+    phoneNumber2?: string | null;
+}
+
+async function fetchCustomers(): Promise<Map<string, CustomerRecord>> {
+    try {
+        // Without page / limit the endpoint returns every customer.
+        const res = await authenticatedFetch(`${API_BASE}/customers`, { method: 'GET' });
+        if (!res.ok) return new Map();
+        const json = await res.json();
+        const list: CustomerRecord[] = Array.isArray(json) ? json : json?.data || [];
+        return new Map(list.map((c) => [c.id, c]));
+    } catch {
+        return new Map();
+    }
+}
+
 const PLACEHOLDER = /^(vendor|customer)\s+\d/i;
 const clean = (s?: string | null) => (s || '').trim();
 
@@ -61,16 +80,19 @@ export function loadAllLedgers(force = false): Promise<AllLedgers> {
     const promise = Promise.all([
         getLedgerAccounts({ includeInactive: false, includeParties: true }),
         fetchVendors(),
-    ]).then(([data, vendorsById]) => {
+        fetchCustomers(),
+    ]).then(([data, vendorsById, customersById]) => {
         const list = Array.isArray(data) ? data : ((data as { data?: LedgerAccount[] })?.data || []);
         const enrich = (a: LedgerAccount): PartyLedger => {
             const v = a.partyType === 'vendor' && a.partyId ? vendorsById.get(a.partyId) : undefined;
+            const c = a.partyType === 'customer' && a.partyId ? customersById.get(a.partyId) : undefined;
+            const phones = [clean(c?.phoneNumber), clean(c?.phoneNumber2), clean(v?.contactNumber)].filter(Boolean);
             const vendorName = clean(v?.vendorName);
             const useVendorName = !!vendorName && (PLACEHOLDER.test(a.name) || !clean(a.name));
             const displayName = useVendorName ? vendorName : clean(a.name) || vendorName || a.code;
-            const aliasParts = [clean(v?.vendorCode), clean(v?.tradeName)].filter((x) => x && x.toLowerCase() !== displayName.toLowerCase());
+            const aliasParts = [clean(v?.vendorCode), clean(v?.tradeName), clean(c?.phoneNumber)].filter((x) => x && x.toLowerCase() !== displayName.toLowerCase());
             const alias = aliasParts.join(' · ') || undefined;
-            const searchText = [displayName, a.name, a.code, alias, clean(v?.contactNumber)].filter(Boolean).join(' ').toLowerCase();
+            const searchText = [displayName, a.name, a.code, alias, ...phones, ...phones.map((p) => p.replace(/\D/g, ''))].filter(Boolean).join(' ').toLowerCase();
             return { ...a, displayName, alias, searchText };
         };
         const main = list.filter((a) => !a.partyType && !a.partyId);
@@ -88,9 +110,19 @@ export function loadAllLedgers(force = false): Promise<AllLedgers> {
     return promise;
 }
 
+/** Lower-cases the query; a typed phone number loses its spaces, dashes and +91. */
+function normalizeQuery(query: string): string {
+    const q = query.trim().toLowerCase();
+    if (!/^\+?[\d\s-]+$/.test(q)) return q;
+    const digits = q.replace(/\D/g, '');
+    if (q.startsWith('+91')) return digits.slice(2);
+    if (digits.length < 10) return /[\s+]/.test(q) ? digits : q; // may be a ledger code such as 1100-0001
+    return digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+}
+
 /** Case-insensitive match on name, code, alias or phone; prefix matches rank first. */
 export function searchLedgers(list: PartyLedger[], query: string, limit = 50): PartyLedger[] {
-    const q = query.trim().toLowerCase();
+    const q = normalizeQuery(query);
     if (!q) return list.slice(0, limit);
     const starts: PartyLedger[] = [];
     const contains: PartyLedger[] = [];
@@ -105,7 +137,7 @@ export function searchLedgers(list: PartyLedger[], query: string, limit = 50): P
 }
 
 export function countMatches(list: PartyLedger[], query: string): number {
-    const q = query.trim().toLowerCase();
+    const q = normalizeQuery(query);
     if (!q) return list.length;
     let n = 0;
     for (const a of list) if (a.searchText.includes(q)) n++;

@@ -59,6 +59,7 @@ function transactions(db: DemoDb): Txn[] {
   const row = (d: Row, typeOf: string, number: string, date: string, total: number, moneyIn: number, moneyOut: number, balance: number, name = partyName(db, d)): Txn => ({
     dateTime: date, invoiceNumber: number, name, typeOf, total: r2(total), moneyIn: r2(moneyIn), moneyOut: r2(moneyOut), balance: r2(balance), paymentMethods: d.paymentMethods || [], methods: methodOf(d), splits: splitsOf(db, d, moneyIn, moneyOut),
     party: d.vendorId ? "vendor" : d.customerId ? "customer" : "other",
+    phones: (() => { const p = (d.vendorId ? db.vendors : db.customers).find((x: Row) => x.id === (d.vendorId || d.customerId)); return [p?.phoneNumber, p?.phoneNumber2, p?.contactNumber, d.customerPhone].filter(Boolean).join(" "); })(),
   });
   return [
     ...calc(db.sales).map((d) => row(d, "sales", d.invoiceNumber, d.invoiceDate, d.c.totalAmount, num(d.initialPaid), 0, d.c.balanceAmount)),
@@ -245,7 +246,7 @@ export function businessReport(db: DemoDb, name: string, q: Query): unknown {
     case "day-book": case "all-transactions": {
       const all = name === "all-transactions";
       const rows = transactions(db).filter((t) => !all || t.typeOf !== "transfer").map((t) => (!all ? t : t.typeOf === "purchase_invoice" ? { ...t, typeOf: "purchase" } : t.typeOf === "bank_charge" ? { ...t, typeOf: "expense" } : t)).map((t) => ({ ...t, receivePaid: r2(t.typeOf === "sales" || t.typeOf === "purchase" ? t.total - t.balance : t.moneyIn + t.moneyOut), status: t.balance <= 0.5 ? "paid" : t.balance < t.total ? "partial" : "unpaid", category: t.typeOf }) as Row)
-        .filter((t) => inRange(t.dateTime, range) && matches(q.search, t.invoiceNumber, t.name) && (!q.partyType || t.party === q.partyType) && wants(q.category, t.typeOf) && wants(q.paymentStatus, t.status) && hasMethod({ paymentMethod: t.methods }, q));
+        .filter((t) => inRange(t.dateTime, range) && matches(q.search, t.invoiceNumber, t.name, t.phones) && (!q.partyType || t.party === q.partyType) && wants(q.category, t.typeOf) && wants(q.paymentStatus, t.status) && hasMethod({ paymentMethod: t.methods }, q));
       const { data, meta } = paginate(sortRows(rows, q, "dateTime"), q);
       const [moneyIn, moneyOut] = [sum(rows, (r) => r.moneyIn), sum(rows, (r) => r.moneyOut)];
       return { ...cur, data, pagination: meta, summary: all ? { totalAmount: sum(rows, (r) => r.total), totalReceivePaid: sum(rows, (r) => r.receivePaid), totalBalance: sum(rows, (r) => r.balance) } : { totalMoneyIn: moneyIn, totalMoneyOut: moneyOut, balance: r2(moneyIn - moneyOut) } };

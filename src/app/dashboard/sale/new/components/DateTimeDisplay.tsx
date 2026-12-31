@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar } from 'lucide-react';
 
 interface DateTimeDisplayProps {
   date?: string; // Optional: ISO date string or formatted date from invoice
@@ -230,10 +231,11 @@ export const DateTimeDisplay: React.FC<DateTimeDisplayProps> = ({
         <div className={`bg-[rgba(217,217,217,0.16)] rounded-[14px] w-[350px] h-12 px-6 flex items-center justify-between ${!disabled && onDateChange ? 'cursor-pointer' : ''}`}>
           <button
             type="button"
-            className="text-[#64748B] font-semibold text-base leading-[21px] bg-transparent border-none outline-none"
+            className="h-full flex items-center gap-2 whitespace-nowrap text-[#64748B] font-semibold text-base leading-[21px] bg-transparent border-none outline-none"
             onClick={openPicker}
             disabled={disabled || !onDateChange}
           >
+            {!disabled && onDateChange && <Calendar className="w-4 h-4 flex-shrink-0 text-[#4F46E5]" />}
             {selectedDateObject ? formatDisplayDate(selectedDateObject) : 'Select date'}
           </button>
           <div className="border-l border-[rgba(148,163,184,0.5)] w-0 h-10 mx-4" />

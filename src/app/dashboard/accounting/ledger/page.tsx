@@ -365,7 +365,7 @@ const LedgerPage = () => {
                             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                             <input
                                 type="text"
-                                placeholder="Search ledgers, customers or vendors by name / code…"
+                                placeholder="Search ledgers, customers or vendors by name / mobile / code…"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#4F46E5] transition-colors font-['DM_Sans'] shadow-sm"

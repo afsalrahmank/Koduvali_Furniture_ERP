@@ -533,9 +533,10 @@ export const SaleHeader: React.FC<SaleHeaderProps> = ({
       )}
 
       {/* Form Fields Row 1: Type (with Date & Time inline on the right) */}
-      {showType && (
+      {(showType || onOrderDateChange) && (
         <div className="flex gap-[31px]">
           {/* Type Selector */}
+          {showType && (
           <div className="flex gap-12 w-[495px]">
             <div className="flex justify-between items-center w-[495px]">
               <div className="h-[27px] flex items-center">
@@ -600,8 +601,9 @@ export const SaleHeader: React.FC<SaleHeaderProps> = ({
               </div>
             </div>
           </div>
+          )}
 
-          {/* Date & Time — moved here, right side of the Type row */}
+          {/* Date & Time — stays visible when sale types are turned off */}
           <div className="flex gap-12 w-[495px]">
             <div className="flex justify-between items-center w-[495px]">
               <div className="h-[27px] flex items-center">
